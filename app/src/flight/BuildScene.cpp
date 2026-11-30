@@ -777,9 +777,9 @@ namespace tenth
             switchTo(scenes::FLIGHT);
         }
         ImGui::EndDisabled();
-        if (ImGui::Button("Rotating planets", { -1.0f, 0.0f }))
+        if (ImGui::Button("Main menu", { -1.0f, 0.0f }))
         {
-            switchTo(scenes::PLANETS);
+            switchTo(scenes::MENU);
         }
     }
 

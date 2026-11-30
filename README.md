@@ -99,11 +99,12 @@ flowchart TB
 | --- | --- |
 | `app/src/` | The game: `Game.cpp` adds the scenes to the engine's scene manager and ties the modules together |
 | `app/src/shared/` | Shared module: `SolarSystem.h` (the interface between the modules), `Vec3d.h` (double-precision vectors), `SceneNames.h` (what each scene is called, for switching), and `OrbitCamera` |
+| `app/src/menu/` | Main menu: `MainMenuScene` is the opening screen, a looping clip of each mode either side of a tilted line, and `VideoLoop` plays those MPEG-1 clips with pl_mpeg. Escape returns here from any scene and quits from the menu |
 | `app/src/solar/` | Solar System module: `CircularSolarSystem` is the placeholder with the Sun, Earth, and the Moon on circular orbits; `PlanetsScene` is the rotating planets sandbox. Its README covers what the Solar System has to answer |
 | `app/src/flight/` | Rocket and Flight module: `Rocket` is one Cyclone rigid body flying relative to whichever body's gravity it's in and resting on the ground, pushed by its lit engines and the air on each part, dropping stages (engines shut off) and nose cones as pieces of their own that can knock into each other, and carrying the `Vehicle` (fuel left, mass, center of mass, inertia, and staging) built from the design; `PartCatalog` and `RocketDesign` hold the parts and a rocket built from them, `DesignStats` works out its stages, and `DesignFile` saves and loads designs; `BuildScene` is the assembly building, and `FlightScene` takes the rocket from the launch pad into flight |
-| `app/assets/` | Images and sounds, loaded as `"assets/name.png"` |
+| `app/assets/` | Images, sounds, and the menu's clips in `video/`, loaded as `"assets/name.png"` |
 | `app/config/` | Runtime settings in `game.yaml`; changes apply without a rebuild |
-| `app/shaders/` | The planet, sky, and star shaders, as `.vert` and `.frag` files built into the game |
+| `app/shaders/` | The planet, sky, star, and video shaders, as `.vert` and `.frag` files built into the game |
 | `examples/sandbox/` | A demo of every library from the template: lighting and shadows, terrain, the physics playground, audio. Reference for how to use each one. |
 | `examples/physics2d/` | The 2D physics engine on its own: stacks, a ramp, a chain on joints; click to drop shapes and drag them around |
 | `libs/cyclone/` | Cyclone physics (Millington, *Game Physics Engine Development*) |
