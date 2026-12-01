@@ -316,7 +316,7 @@ namespace tenth
     void MapView::init(const SolarSystem& system)
     {
         mDots.clear();
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             const BodyId parent = system.body(id).parent;
             mDots.push_back(parent == NO_BODY ? STAR_DOT : (system.body(parent).parent == NO_BODY ? PLANET_DOT : MOON_DOT));
@@ -403,7 +403,7 @@ namespace tenth
         const bool keyboardFree = ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard;
         if (keyboardFree && IsKeyPressed(KEY_TAB))
         {
-            const BodyId next = mFocus + 1 < flight.pSystem->bodyCount() ? mFocus + 1 : NO_BODY;
+            const BodyId next = mFocus + 1 < flight.pSystem->getBodyCount() ? mFocus + 1 : NO_BODY;
             setFocus(flight, mFocus == NO_BODY ? 0 : next);
         }
 
@@ -434,7 +434,7 @@ namespace tenth
         // The camera is kept outside every body, and the near plane sits short of the closest one so none is cut off
         Vec3d eye = mOrigin + toVec3d(camera.position);
         double nearest = (toVec3d(camera.position) - toVec3d(camera.target)).length();
-        for (BodyId id = 0; id < flight.pSystem->bodyCount(); id++)
+        for (BodyId id = 0; id < flight.pSystem->getBodyCount(); id++)
         {
             const double radius = flight.pSystem->body(id).radius;
             const Vec3d centre = bodyPosition(flight, id);
@@ -460,7 +460,7 @@ namespace tenth
         axes.south = { 0.0, 0.0, 1.0 };
 
         // The stars, with Earth's air glowing round it. The Sun is a body here, so the sky leaves out its own.
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             if (!globes.usesPlanet(id))
             {
@@ -479,7 +479,7 @@ namespace tenth
             sky.draw(view);
         }
 
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             const BodyInfo& info = system.body(id);
             const Vec3d position = bodyPosition(flight, id);
@@ -509,7 +509,7 @@ namespace tenth
         const SolarSystem& system = *flight.pSystem;
         ImDrawList* pList = ImGui::GetBackgroundDrawList();
         Projector view = makeProjector(camera);
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             view.balls.push_back({ bodyPosition(flight, id) - mOrigin, system.body(id).radius });
         }
@@ -533,7 +533,7 @@ namespace tenth
         };
 
         // Each body's orbit round its parent, fading out up close where it would only cut across the view
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             const BodyInfo& info = system.body(id);
             if (info.parent == NO_BODY)
@@ -561,7 +561,7 @@ namespace tenth
 
         // The bodies themselves: a dot once too small to see, the edge of their sphere of influence, and a ring round
         // the target
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             const BodyInfo& info = system.body(id);
             const Vec3d centre = bodyPosition(flight, id) - mOrigin;

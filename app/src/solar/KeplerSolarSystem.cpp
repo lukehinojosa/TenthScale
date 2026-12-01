@@ -8,9 +8,7 @@ namespace tenth
 {
     KeplerSolarSystem::KeplerSolarSystem()
     {
-        const BodyId sun = addBody("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
-        const BodyId earth = addBody("Earth", sun, 6.371e6, 3.986004418e14, 1.495978707e11, 0.0, 1.0e5);
-        addBody("Moon", earth, 1.7374e6, 4.9048695e12, 3.844e8, 0.0, 0.0);
+        //const BodyId sun = addBodyInternal("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
     }
 
     BodyId KeplerSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
@@ -42,7 +40,7 @@ namespace tenth
         return (BodyId)mBodies.size() - 1;
     }
 
-    int KeplerSolarSystem::bodyCount() const
+    int KeplerSolarSystem::getBodyCount() const
     {
         return (int)mBodies.size();
     }
@@ -91,7 +89,7 @@ namespace tenth
         while (descended)
         {
             descended = false;
-            for (BodyId id = 0; id < bodyCount(); id++)
+            for (BodyId id = 0; id < getBodyCount(); id++)
             {
                 if (mBodies[id].parent != current)
                 {

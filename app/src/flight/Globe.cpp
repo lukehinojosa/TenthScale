@@ -209,8 +209,8 @@ namespace tenth
         mMaterial = LoadMaterialDefault();
         mMaterial.shader = mShader;
 
-        mMaps.assign((size_t)system.bodyCount(), Map{});
-        for (BodyId id = 0; id < system.bodyCount(); id++)
+        mMaps.assign((size_t)system.getBodyCount(), Map{});
+        for (BodyId id = 0; id < system.getBodyCount(); id++)
         {
             Map& map = mMaps[(size_t)id];
             const std::string& name = system.body(id).name;

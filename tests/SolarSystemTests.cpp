@@ -62,7 +62,7 @@ TEST_CASE("Velocities match how fast the positions change")
 {
     CircularSolarSystem system;
     const double h = 1.0;
-    for (BodyId id = 0; id < system.bodyCount(); id++)
+    for (BodyId id = 0; id < system.getBodyCount(); id++)
     {
         for (double time : { 0.0, 3.0e5, 4.0e6 })
         {

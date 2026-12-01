@@ -14,7 +14,7 @@ namespace tenth
     public:
         CircularSolarSystem();
 
-        int bodyCount() const override;
+        int getBodyCount() const override;
         const BodyInfo& body(BodyId id) const override;
         Vec3d positionAt(BodyId id, double time) const override;
         Vec3d velocityAt(BodyId id, double time) const override;

@@ -981,7 +981,7 @@ namespace tenth
         // The sky's air is the nearest that has any, so Earth's still glows seen from the Moon
         BodyId airBody = reference;
         double airDistance = DBL_MAX;
-        for (BodyId id = 0; id < mSolarSystem.bodyCount(); id++)
+        for (BodyId id = 0; id < mSolarSystem.getBodyCount(); id++)
         {
             const double distance = (centreOf(id) - eye).length();
             if (mSolarSystem.body(id).atmosphereHeight > 0.0 && distance < airDistance)
@@ -1002,7 +1002,7 @@ namespace tenth
 
         // The Sun stays the sky's bright disc, tinted by the air, so only planets and moons are drawn
         std::vector<BodyId> order;
-        for (BodyId id = 0; id < mSolarSystem.bodyCount(); id++)
+        for (BodyId id = 0; id < mSolarSystem.getBodyCount(); id++)
         {
             if (mSolarSystem.body(id).parent != NO_BODY)
             {

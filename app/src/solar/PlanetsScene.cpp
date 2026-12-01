@@ -9,10 +9,7 @@
 
 #include "shared/SceneNames.h"
 
-namespace tenth
-{
-    namespace
-    {
+using namespace tenth;
         constexpr int ROOM_SIZE = 170;
         constexpr cyclone::real PLANET_RADIUS = 10;
         constexpr cyclone::real PLANET_MASS = 6000;
@@ -67,8 +64,7 @@ namespace tenth
                 DrawLine3D(c, a, color);
             }
         }
-    }
-
+    
     PlanetsScene::PlanetsScene() : mContacts(MAX_CONTACTS)
     {
         mCollisionData.contactArray = mContacts.data();
@@ -79,6 +75,8 @@ namespace tenth
         }
         addBody(SUN, SUN_RADIUS, SUN_MASS, cyclone::Vector3(0, 0, 0));
         launch();
+
+        mKepler = new KeplerSolarSystem();
     }
 
     void PlanetsScene::addBody(int index, cyclone::real radius, cyclone::real mass, cyclone::Vector3 position)
@@ -96,6 +94,7 @@ namespace tenth
         body.collider.radius = radius;
         body.collider.pBody = &body.rigidBody;
         body.collider.updateInternals();
+        //mKepler->addBody();
     }
 
     cyclone::Vector3 PlanetsScene::randomPosition()
@@ -260,4 +259,4 @@ namespace tenth
         }
         ImGui::End();
     }
-}
+

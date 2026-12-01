@@ -33,7 +33,7 @@ namespace tenth
     public:
         virtual ~SolarSystem() = default;
 
-        virtual int bodyCount() const = 0;
+        virtual int getBodyCount() const = 0;
         virtual const BodyInfo& body(BodyId id) const = 0;
 
         // Where is this planet at time t?
@@ -43,9 +43,13 @@ namespace tenth
         // Whose gravity is this rocket in? The smallest sphere of influence containing the position.
         virtual BodyId dominantBody(const Vec3d& position, double time) const = 0;
 
+        virtual BodyId addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius, double startAngle,
+                               double realAtmosphereHeight) = 0;
+
         // NO_BODY if no body has that name
         BodyId findBody(std::string_view name) const;
 
         double surfaceGravity(BodyId id) const;
+
     };
 }

@@ -50,7 +50,7 @@ namespace tenth
         return (BodyId)mBodies.size() - 1;
     }
 
-    int CircularSolarSystem::bodyCount() const
+    int CircularSolarSystem::getBodyCount() const
     {
         return (int)mBodies.size();
     }
@@ -99,7 +99,7 @@ namespace tenth
         while (descended)
         {
             descended = false;
-            for (BodyId id = 0; id < bodyCount(); id++)
+            for (BodyId id = 0; id < getBodyCount(); id++)
             {
                 if (mBodies[id].parent != current)
                 {

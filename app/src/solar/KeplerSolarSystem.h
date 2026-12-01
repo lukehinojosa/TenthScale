@@ -14,11 +14,13 @@ namespace tenth
     public:
         KeplerSolarSystem();
 
-        int bodyCount() const override;
+        int getBodyCount() const override;
         const BodyInfo& body(BodyId id) const override;
         Vec3d positionAt(BodyId id, double time) const override;
         Vec3d velocityAt(BodyId id, double time) const override;
         BodyId dominantBody(const Vec3d& position, double time) const override;
+        BodyId addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius, double startAngle,
+                       double realAtmosphereHeight) override;
 
     private:
         struct Orbit
@@ -29,9 +31,7 @@ namespace tenth
         };
 
         // Real-world sizes go in; they're scaled down here. The first body added is the Sun.
-        BodyId addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius, double startAngle,
-                       double realAtmosphereHeight);
-
+        
         double angleAt(BodyId id, double time) const;
 
         std::vector<BodyInfo> mBodies;
