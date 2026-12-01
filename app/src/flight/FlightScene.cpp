@@ -1270,13 +1270,10 @@ namespace tenth
         ImGui::TextDisabled("\\");
         ImGui::SameLine();
         ImGui::TextUnformatted(status);
-        if (mRocket.onGround() || !mLaunched)
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Back to assembly"))
         {
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Back to assembly"))
-            {
-                switchTo(scenes::BUILD);
-            }
+            switchTo(scenes::BUILD);
         }
         if (mTarget != NO_BODY)
         {

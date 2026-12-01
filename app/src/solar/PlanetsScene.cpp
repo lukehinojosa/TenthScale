@@ -253,9 +253,9 @@ using namespace tenth;
         ImGui::SetNextItemWidth(200.0f);
         ImGui::SliderFloat("##restitution", &mRestitution, 0.0f, 1.25f);
         ImGui::TextDisabled("Hold right mouse to look, WASD to fly.\nHold left mouse on a planet to push it.");
-        if (ImGui::Button("Back to assembly", { 200.0f, 0.0f }))
+        if (ImGui::Button("Main menu", { 200.0f, 0.0f }))
         {
-            switchTo(scenes::BUILD);
+            switchTo(scenes::MENU);
         }
         ImGui::End();
     }

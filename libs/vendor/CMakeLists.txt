@@ -18,3 +18,13 @@ target_link_libraries(rlImGui PUBLIC raylib imgui)
 # Single-header noise library (MIT, Jordan Peck)
 add_library(FastNoiseLite INTERFACE)
 target_include_directories(FastNoiseLite SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/FastNoiseLite)
+
+# Single-header MPEG-1 video decoder (MIT, Dominic Szablewski), for the main menu's looping clips
+CPMAddPackage(
+    NAME pl_mpeg
+    GITHUB_REPOSITORY phoboslab/pl_mpeg
+    GIT_TAG c871f2be022ece7ef4f64230b4fb8e1fb9eb6023
+    DOWNLOAD_ONLY YES
+)
+add_library(pl_mpeg STATIC pl_mpeg/pl_mpeg.c)
+target_include_directories(pl_mpeg SYSTEM PUBLIC ${pl_mpeg_SOURCE_DIR})

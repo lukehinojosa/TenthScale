@@ -40,12 +40,21 @@ target_link_libraries(flight PUBLIC shared cyclone)
 template_set_warnings(flight)
 template_embed_shaders(flight ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
 
+# Main menu: the opening screen with a looping clip of each mode
+add_library(menu STATIC
+    src/menu/MainMenuScene.cpp
+    src/menu/VideoLoop.cpp
+)
+target_link_libraries(menu PUBLIC shared pl_mpeg)
+template_set_warnings(menu)
+template_embed_shaders(menu ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
+
 add_executable(app
     src/main.cpp
     src/Game.cpp
 )
 
-target_link_libraries(app PRIVATE engine shared solar flight)
+target_link_libraries(app PRIVATE engine shared solar flight menu)
 template_set_warnings(app)
 if(EMSCRIPTEN)
     # Saved rockets are kept in the browser's storage
