@@ -31,7 +31,7 @@ namespace tenth
         };
 
         // Real-world sizes go in; they're scaled down here. The first body added is the Sun.
-        
+
         double angleAt(BodyId id, double time) const;
 
         std::vector<BodyInfo> mBodies;

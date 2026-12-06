@@ -8,7 +8,7 @@ namespace tenth
 {
     KeplerSolarSystem::KeplerSolarSystem()
     {
-        //const BodyId sun = addBodyInternal("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
+        const BodyId sun = addBody("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
     }
 
     BodyId KeplerSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
@@ -20,7 +20,7 @@ namespace tenth
         info.radius = realRadius * WORLD_SCALE;
         info.mu = realMu * WORLD_SCALE * WORLD_SCALE; // keeps the real surface gravity at the smaller radius
         info.atmosphereHeight = realAtmosphereHeight * WORLD_SCALE;
-
+        info.id = mBodies.size();
         Orbit orbit;
         orbit.startAngle = startAngle;
         if (parent == NO_BODY)

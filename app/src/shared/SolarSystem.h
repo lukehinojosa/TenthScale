@@ -24,6 +24,7 @@ namespace tenth
         double mu = 0.0; // gravitational parameter, how strongly it pulls
         double sphereOfInfluence = 0.0; // inside this distance its gravity is the one that counts
         double atmosphereHeight = 0.0; // 0 for no atmosphere
+        BodyId id;
     };
 
     // The shared interface between the Solar System and Rocket and Flight modules. Positions and velocities are

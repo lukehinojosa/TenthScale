@@ -16,7 +16,7 @@ using namespace tenth;
         constexpr cyclone::real SUN_RADIUS = 14;
         constexpr cyclone::real SUN_MASS = 200000000;
         constexpr cyclone::real ORBIT_SPEED = 1.75; // sideways speed per metre from the sun at launch
-        constexpr cyclone::real CLICK_FORCE = 10;
+        constexpr cyclone::real CLICK_FORCE = 1000000;
         constexpr int MAX_CONTACTS = 1000;
 
         std::mt19937& randomEngine()
@@ -67,6 +67,7 @@ using namespace tenth;
     
     PlanetsScene::PlanetsScene() : mContacts(MAX_CONTACTS)
     {
+        mKepler = new KeplerSolarSystem();
         mCollisionData.contactArray = mContacts.data();
         mResolver.restitution = mRestitution;
         for (int i = 0; i < PLANET_COUNT; i++)
@@ -76,7 +77,7 @@ using namespace tenth;
         addBody(SUN, SUN_RADIUS, SUN_MASS, cyclone::Vector3(0, 0, 0));
         launch();
 
-        mKepler = new KeplerSolarSystem();
+        
     }
 
     void PlanetsScene::addBody(int index, cyclone::real radius, cyclone::real mass, cyclone::Vector3 position)
@@ -94,7 +95,7 @@ using namespace tenth;
         body.collider.radius = radius;
         body.collider.pBody = &body.rigidBody;
         body.collider.updateInternals();
-        //mKepler->addBody();
+        mKepler->addBody("planet", mKepler->body(0).id, radius, 1.32712440018e20, 0.0, 0.0, 0.0);
     }
 
     cyclone::Vector3 PlanetsScene::randomPosition()
