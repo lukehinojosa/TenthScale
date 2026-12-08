@@ -101,6 +101,7 @@ namespace tenth
         const double e = mOrbits[id].eccentricity;
         const double squash = std::sqrt(1.0 - e * e);
         const double speed = 2.0 * std::numbers::pi * mOrbits[id].radius / mOrbits[id].period / (1.0 - e * std::cos(angle));
+        return velocityAt(info.parent, time) + Vec3d{ -speed * std::sin(angle), 0.0, -speed * squash * std::cos(angle) };
     }
 
     // Starts at the Sun and steps down into whichever child's sphere of influence holds the position

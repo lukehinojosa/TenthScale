@@ -142,7 +142,7 @@ using namespace tenth;
 
     void PlanetsScene::onEnter()
     {
-        getCamera().position = { 0.0f, 120.0f, 160.0f };
+        getCamera().position = { 0.0f, 400.0f, 500.0f };
         getCamera().target = { 0.0f, 0.0f, 0.0f };
         getCamera().up = { 0.0f, 1.0f, 0.0f };
         getCamera().fovy = 45.0f;
@@ -240,7 +240,7 @@ using namespace tenth;
         {
             const BodyInfo& info = mSystem.body(id);
             const Vec3d at = drawnPosition(id);
-            const float radius = (float)(std::sqrt(info.radius) / 500.0);
+            const float radius = (float)(std::sqrt(info.radius) / 300.0);
             const Color color = info.parent == NO_BODY ? ORANGE : (info.name == "Earth" ? LIME : LIGHTGRAY);
 
             DrawSphere({ (float)at.x, (float)at.y, (float)at.z }, radius, color);
