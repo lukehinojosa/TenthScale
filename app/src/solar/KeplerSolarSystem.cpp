@@ -10,6 +10,7 @@ namespace tenth
     {
         constexpr double EARTH_START_ANGLE = 2.28; // radians round the Sun
         constexpr double MOON_START_ANGLE = 3.8; // radians round Earth
+        constexpr double JUPITER_START_ANGLE = 0.5;
     }
 
     KeplerSolarSystem::KeplerSolarSystem()
@@ -19,9 +20,16 @@ namespace tenth
         const BodyId earth = addBody("Earth", sun, 6.371e6, 3.986004418e14, 1.495978707e11, EARTH_START_ANGLE, 1.0e5);
         // The Moon starts half lit, a quarter of the way up the western sky from the pad
         addBody("Moon", earth, 1.7374e6, 4.9048695e12, 3.844e8, MOON_START_ANGLE, 0.0);
-
         mOrbits[earth].eccentricity = 0.0166;
         mOrbits.back().eccentricity = 0.0549; // the moon
+
+        addBody("Jupiter", sun, 6.9911e7, 1.26686534e17, 7.7841e11, JUPITER_START_ANGLE, 0.0);
+        mOrbits.back().eccentricity = 0.0489; // Jupiter
+
+        
+        
+
+
     }
 
     BodyId KeplerSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
