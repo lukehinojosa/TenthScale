@@ -25,6 +25,7 @@ namespace tenth
             double radius = 0.0;
             double period = 0.0;
             double startAngle = 0.0;
+            double eccentricity = 0.0;
         };
 
         // Real-world sizes go in; they're scaled down here. The first body added is the Sun.

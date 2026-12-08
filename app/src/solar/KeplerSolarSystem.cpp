@@ -19,6 +19,9 @@ namespace tenth
         const BodyId earth = addBody("Earth", sun, 6.371e6, 3.986004418e14, 1.495978707e11, EARTH_START_ANGLE, 1.0e5);
         // The Moon starts half lit, a quarter of the way up the western sky from the pad
         addBody("Moon", earth, 1.7374e6, 4.9048695e12, 3.844e8, MOON_START_ANGLE, 0.0);
+
+        mOrbits[earth].eccentricity = 0.0166;
+        mOrbits.back().eccentricity = 0.0549; // the moon
     }
 
     BodyId KeplerSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
@@ -63,7 +66,13 @@ namespace tenth
     double KeplerSolarSystem::angleAt(BodyId id, double time) const
     {
         const Orbit& orbit = mOrbits[id];
-        return orbit.startAngle + 2.0 * std::numbers::pi * time / orbit.period;
+        const double mean = orbit.startAngle + 2.0 * std::numbers::pi * time / orbit.period;
+        double angle = mean;
+        for (int i = 0; i < 10; i++)
+        {
+            angle -= (angle - orbit.eccentricity * std::sin(angle) - mean) / (1.0 - orbit.eccentricity * std::cos(angle));
+        }
+        return angle;
     }
 
     // Orbits run anticlockwise seen from above (+Y), in the XZ plane
@@ -76,7 +85,9 @@ namespace tenth
         }
         const double angle = angleAt(id, time);
         const double radius = mOrbits[id].radius;
-        return positionAt(info.parent, time) + Vec3d{ radius * std::cos(angle), 0.0, -radius * std::sin(angle) };
+        const double e = mOrbits[id].eccentricity;
+        const double squash = std::sqrt(1.0 - e * e);
+        return positionAt(info.parent, time) + Vec3d{ radius * (std::cos(angle) - e), 0.0, -radius * squash * std::sin(angle) };
     }
 
     Vec3d KeplerSolarSystem::velocityAt(BodyId id, double time) const
@@ -87,8 +98,9 @@ namespace tenth
             return {};
         }
         const double angle = angleAt(id, time);
-        const double speed = 2.0 * std::numbers::pi * mOrbits[id].radius / mOrbits[id].period;
-        return velocityAt(info.parent, time) + Vec3d{ -speed * std::sin(angle), 0.0, -speed * std::cos(angle) };
+        const double e = mOrbits[id].eccentricity;
+        const double squash = std::sqrt(1.0 - e * e);
+        const double speed = 2.0 * std::numbers::pi * mOrbits[id].radius / mOrbits[id].period / (1.0 - e * std::cos(angle));
     }
 
     // Starts at the Sun and steps down into whichever child's sphere of influence holds the position

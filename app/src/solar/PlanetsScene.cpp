@@ -4,6 +4,7 @@
 
 #include <imgui.h>
 #include <raymath.h>
+#include <cmath>
 
 #include <engine/Conversions.h>
 
@@ -65,7 +66,7 @@ using namespace tenth;
             }
         }
     
-    PlanetsScene::PlanetsScene() : mContacts(MAX_CONTACTS)
+    PlanetsScene::PlanetsScene(const SolarSystem& system) : mSystem(system), mContacts(MAX_CONTACTS)
     {
         mCollisionData.contactArray = mContacts.data();
         mResolver.restitution = mRestitution;
@@ -141,7 +142,7 @@ using namespace tenth;
 
     void PlanetsScene::onEnter()
     {
-        getCamera().position = { 80.0f, 30.0f, 15.0f };
+        getCamera().position = { 0.0f, 120.0f, 160.0f };
         getCamera().target = { 0.0f, 0.0f, 0.0f };
         getCamera().up = { 0.0f, 1.0f, 0.0f };
         getCamera().fovy = 45.0f;
@@ -189,6 +190,7 @@ using namespace tenth;
 
     void PlanetsScene::onFixedUpdate(double dt)
     {
+        mTime += dt * mSpeed;
         applyGravity();
         pushClickedPlanet();
         mBodies[SUN].rigidBody.setLinearVelocity(cyclone::Vector3(0, 0, 0));
@@ -220,21 +222,30 @@ using namespace tenth;
         mFlyCamera.update(getCamera(), (float)frameDt);
     }
 
+    Vec3d PlanetsScene::drawnPosition(BodyId id) const
+    {
+        const BodyId parent = mSystem.body(id).parent;
+        if (parent == NO_BODY)
+        {
+            return {};
+        }
+        const Vec3d offset = mSystem.positionAt(id, mTime) - mSystem.positionAt(parent, mTime);
+        return drawnPosition(parent) + offset.normalized() * (std::sqrt(offset.length()) / 1200.0);
+    }
+
     void PlanetsScene::onDraw3D()
     {
         ClearBackground(BLACK);
-        for (int i = 0; i < (int)mBodies.size(); i++)
+        for (BodyId id = 0; id < mSystem.getBodyCount(); id++)
         {
-            const Body& body = mBodies[i];
-            const bool isSun = i == SUN;
-            const bool touching = body.collider.overlapCount > 0;
-            Model& model = isSun ? mSunModel : mPlanetModel;
-            model.transform = engine::toRaylib(body.collider.transform);
-            const Color fill = isSun ? (touching ? YELLOW : ORANGE) : (touching ? RED : LIME);
-            DrawModel(model, { 0.0f, 0.0f, 0.0f }, 1.0f, fill);
-            drawWires(model.meshes[0], model.transform, isSun ? YELLOW : BLACK);
+            const BodyInfo& info = mSystem.body(id);
+            const Vec3d at = drawnPosition(id);
+            const float radius = (float)(std::sqrt(info.radius) / 500.0);
+            const Color color = info.parent == NO_BODY ? ORANGE : (info.name == "Earth" ? LIME : LIGHTGRAY);
+
+            DrawSphere({ (float)at.x, (float)at.y, (float)at.z }, radius, color);
+
         }
-        DrawGrid(100, 1.0f);
     }
 
     void PlanetsScene::onGui()
@@ -248,9 +259,9 @@ using namespace tenth;
         {
             resetPositions();
         }
-        ImGui::Text("Coefficient of restitution");
+        ImGui::Text("Speeed");
         ImGui::SetNextItemWidth(200.0f);
-        ImGui::SliderFloat("##restitution", &mRestitution, 0.0f, 1.25f);
+        ImGui::SliderFloat("##speed", &mSpeed, 0.0f, 1000000.0f);
         ImGui::TextDisabled("Hold right mouse to look, WASD to fly.\nHold left mouse on a planet to push it.");
         if (ImGui::Button("Main menu", { 200.0f, 0.0f }))
         {

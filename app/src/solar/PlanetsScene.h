@@ -9,6 +9,7 @@
 #include <engine/FlyCamera.h>
 
 #include <engine/Scene.h>
+#include "shared/SolarSystem.h"
 
 namespace tenth
 {
@@ -17,7 +18,7 @@ namespace tenth
     class PlanetsScene : public engine::Scene
     {
     public:
-        PlanetsScene();
+        explicit PlanetsScene(const SolarSystem& system);
 
         void onLoad() override;
         void onUnload() override;
@@ -31,6 +32,11 @@ namespace tenth
     private:
         static constexpr int PLANET_COUNT = 10;
         static constexpr int SUN = PLANET_COUNT; // the sun is the last body
+
+        const SolarSystem& mSystem;
+        double mTime = 0.0; //seconds passed in solar system
+        float mSpeed = 200000.0f; //how many solar system seconds pass each second
+        Vec3d drawnPosition(BodyId id) const;
 
         struct Body
         {

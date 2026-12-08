@@ -21,7 +21,7 @@ void Game::onInit()
     scenes.add<tenth::MainMenuScene>(tenth::scenes::MENU);
     scenes.add<tenth::BuildScene>(tenth::scenes::BUILD, mCatalog, mDesign, mSolarSystem);
     scenes.add<tenth::FlightScene>(tenth::scenes::FLIGHT, mDesign, mSolarSystem);
-    scenes.add<tenth::PlanetsScene>(tenth::scenes::PLANETS);
+    scenes.add<tenth::PlanetsScene>(tenth::scenes::PLANETS, mSolarSystem);
     scenes.switchTo(tenth::scenes::MENU);
 }
 
