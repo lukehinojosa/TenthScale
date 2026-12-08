@@ -67,7 +67,6 @@ using namespace tenth;
     
     PlanetsScene::PlanetsScene() : mContacts(MAX_CONTACTS)
     {
-        mKepler = new KeplerSolarSystem();
         mCollisionData.contactArray = mContacts.data();
         mResolver.restitution = mRestitution;
         for (int i = 0; i < PLANET_COUNT; i++)
@@ -95,7 +94,6 @@ using namespace tenth;
         body.collider.radius = radius;
         body.collider.pBody = &body.rigidBody;
         body.collider.updateInternals();
-        mKepler->addBody("planet", mKepler->body(0).id, radius, 1.32712440018e20, 0.0, 0.0, 0.0);
     }
 
     cyclone::Vector3 PlanetsScene::randomPosition()

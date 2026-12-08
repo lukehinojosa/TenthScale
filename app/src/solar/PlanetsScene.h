@@ -9,8 +9,6 @@
 #include <engine/FlyCamera.h>
 
 #include <engine/Scene.h>
-#include "KeplerSolarSystem.h"
-#include "../shared/SolarSystem.h"
 
 namespace tenth
 {
@@ -53,7 +51,6 @@ namespace tenth
         cyclone::CollisionData mCollisionData;
         cyclone::ContactResolver mResolver;
         float mRestitution = 0.5f;
-        SolarSystem* mKepler;
 
         Model mPlanetModel{};
         Model mSunModel{};

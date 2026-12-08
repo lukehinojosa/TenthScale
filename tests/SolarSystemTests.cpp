@@ -4,12 +4,13 @@
 #include <numbers>
 
 #include <solar/CircularSolarSystem.h>
+#include <solar/KeplerSolarSystem.h>
 
 using namespace tenth;
 
-TEST_CASE("The placeholder Solar System has the Sun, Earth, and the Moon in a parent chain")
+TEST_CASE_TEMPLATE("Each Solar System has the Sun, Earth, and the Moon in a parent chain", System, CircularSolarSystem, KeplerSolarSystem)
 {
-    CircularSolarSystem system;
+    System system;
     const BodyId sun = system.findBody("Sun");
     const BodyId earth = system.findBody("Earth");
     const BodyId moon = system.findBody("Moon");
