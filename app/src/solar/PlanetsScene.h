@@ -37,6 +37,12 @@ namespace tenth
         double mTime = 0.0; //seconds passed in solar system
         float mSpeed = 200000.0f; //how many solar system seconds pass each second
         Vec3d drawnPosition(BodyId id) const;
+        struct Push
+        {
+            Vec3d offset; // how far it has been pushed off its orbit
+            Vec3d velocity; 
+        };
+        std::vector<Push> mPushes; // one for each planet
 
         struct Body
         {
@@ -46,7 +52,7 @@ namespace tenth
 
         void addBody(int index, cyclone::real radius, cyclone::real mass, cyclone::Vector3 position);
         void applyGravity();
-        void pushClickedPlanet();
+        void pushClickedPlanet(double dt);
         void launch();
         void resetPositions();
         cyclone::Vector3 randomPosition();

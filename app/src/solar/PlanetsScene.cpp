@@ -19,6 +19,10 @@ using namespace tenth;
         constexpr cyclone::real ORBIT_SPEED = 1.75; // sideways speed per metre from the sun at launch
         constexpr cyclone::real CLICK_FORCE = 1000000;
         constexpr int MAX_CONTACTS = 1000;
+        constexpr double PUSH = 300.0; // how hard the mouse pushes
+        constexpr double SPRING = 2.0; // how hard a planet is pulled back to its orbit
+        constexpr double DAMPING = 0.8; // how quickly it stops swinging
+        constexpr float CLICK_RADIUS = 12.0f; // bigger than the small planets so they're easier to click
 
         std::mt19937& randomEngine()
         {
@@ -68,6 +72,8 @@ using namespace tenth;
     
     PlanetsScene::PlanetsScene(const SolarSystem& system) : mSystem(system), mContacts(MAX_CONTACTS)
     {
+        mPushes.resize(mSystem.getBodyCount());
+
         mCollisionData.contactArray = mContacts.data();
         mResolver.restitution = mRestitution;
         for (int i = 0; i < PLANET_COUNT; i++)
@@ -171,19 +177,20 @@ using namespace tenth;
     }
 
     // Holding the left mouse on a planet pushes it away from the camera
-    void PlanetsScene::pushClickedPlanet()
+    void PlanetsScene::pushClickedPlanet(double dt)
     {
         if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT) || ImGui::GetIO().WantCaptureMouse)
         {
             return;
         }
         const Ray ray = GetScreenToWorldRay(GetMousePosition(), getCamera());
-        for (Body& body : mBodies)
+        for (BodyId id = 0; id < mSystem.getBodyCount(); id++)
         {
-            const RayCollision hit = GetRayCollisionSphere(ray, engine::toRaylib(body.rigidBody.getPosition()), (float)body.collider.radius);
+            const Vec3d at = drawnPosition(id);
+            const RayCollision hit = GetRayCollisionSphere(ray, { (float)at.x, (float)at.y, (float)at.z }, CLICK_RADIUS);
             if (hit.hit)
             {
-                body.rigidBody.addForceAtPoint(engine::toCyclone(ray.direction) * CLICK_FORCE, engine::toCyclone(hit.point));
+                mPushes[id].velocity += Vec3d{ ray.direction.x, ray.direction.y, ray.direction.z } * (PUSH * dt);
             }
         }
     }
@@ -192,7 +199,12 @@ using namespace tenth;
     {
         mTime += dt * mSpeed;
         applyGravity();
-        pushClickedPlanet();
+        pushClickedPlanet(dt);
+        for (Push& push : mPushes)
+        {
+            push.velocity += (push.offset * -SPRING - push.velocity * DAMPING) * dt;
+            push.offset += push.velocity * dt;
+        }
         mBodies[SUN].rigidBody.setLinearVelocity(cyclone::Vector3(0, 0, 0));
         for (Body& body : mBodies)
         {
@@ -230,7 +242,7 @@ using namespace tenth;
             return {};
         }
         const Vec3d offset = mSystem.positionAt(id, mTime) - mSystem.positionAt(parent, mTime);
-        return drawnPosition(parent) + offset.normalized() * (std::sqrt(offset.length()) / 1200.0);
+        return drawnPosition(parent) + offset.normalized() * (std::sqrt(offset.length()) / 1200.0) + mPushes[id].offset;
     }
 
     void PlanetsScene::onDraw3D()
