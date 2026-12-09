@@ -4,6 +4,7 @@
 
 #include <flight/DesignFile.h>
 #include <flight/DesignStats.h>
+#include <flight/OrbitPath.h>
 #include <flight/PartCatalog.h>
 #include <flight/Rocket.h>
 #include <flight/TimeWarp.h>
@@ -20,6 +21,8 @@ namespace
     {
         return 0.0;
     }
+
+    constexpr double RAILS_TOLERANCE = 100.0; // metres physics steps may drift from the true orbit in ten minutes
 }
 
 TEST_CASE("Time warp starts in real time and steps up and down through its rates, stopping at each end")
@@ -62,11 +65,7 @@ TEST_CASE("Each tick runs as many physics steps as the warp rate, and none while
 TEST_CASE("When the steps take longer than the budget, the tick stops early and the readout shows the slower rate")
 {
     TimeWarp warp;
-    warp.stop();
-    for (int i = 0; i < 20; i++)
-    {
-        warp.faster();
-    }
+    warp.setLevel(TimeWarp::RAILS_LEVEL - 1); // the fastest rate that still runs physics steps
     double clock = 0.0;
     auto slowStep = [&]
     {
@@ -81,7 +80,7 @@ TEST_CASE("When the steps take longer than the budget, the tick stops early and 
         CHECK(warp.run(slowStep, now, 0.0105) == 11);
     }
     CHECK(warp.achieved() == doctest::Approx(11.0).epsilon(0.01));
-    CHECK(warp.rate() == TimeWarp::RATES.back());
+    CHECK(warp.rate() == TimeWarp::RATES[TimeWarp::RAILS_LEVEL - 1]);
 }
 
 TEST_CASE("Warping a coasting orbit lands in the same place as stepping it one tick at a time")
@@ -212,4 +211,92 @@ TEST_CASE("Warping through a burn drops to real time ten seconds before the tank
     CHECK_FALSE(warp.held());
     CHECK(ticks == doctest::Approx(left * 50.0).epsilon(0.02));
     CHECK(std::isinf(secondsOfFuel(rocket.vehicle(), rocket.pressure())));
+}
+
+TEST_CASE("The rails rates only open while allowed, and losing it drops warp to the fastest physics rate")
+{
+    TimeWarp warp;
+    warp.setRailsAllowed(false);
+    for (int i = 0; i < 20; i++)
+    {
+        warp.faster();
+    }
+    CHECK(warp.level() == TimeWarp::RAILS_LEVEL - 1);
+    CHECK_FALSE(warp.onRails());
+
+    warp.setRailsAllowed(true);
+    warp.faster();
+    CHECK(warp.onRails());
+    CHECK(warp.rate() == TimeWarp::RATES[TimeWarp::RAILS_LEVEL]);
+    warp.setLevel((int)TimeWarp::RATES.size() - 1);
+    CHECK(warp.rate() >= 100000);
+
+    warp.setRailsAllowed(false);
+    CHECK_FALSE(warp.onRails());
+    CHECK(warp.rate() == TimeWarp::RATES[TimeWarp::RAILS_LEVEL - 1]);
+}
+
+TEST_CASE("Coasting on rails follows the same orbit as physics steps")
+{
+    const PartCatalog catalog = PartCatalog::standard();
+    CircularSolarSystem system;
+    const BodyId earth = system.findBody("Earth");
+    const double radius = system.body(earth).radius + 200.0e3;
+    Rocket stepped;
+    stepped.setVehicle(makeVehicle(defaultRocket(catalog)));
+    stepped.place(earth, { radius, 0.0, 0.0 }, { 0.0, 100.0, -std::sqrt(system.body(earth).mu / radius) * 1.1 });
+    Rocket coasted = stepped;
+
+    const double dt = 1.0 / 50.0;
+    double time = 0.0;
+    for (int i = 0; i < 600 * 50; i++)
+    {
+        stepped.step(dt, system, time);
+        time += dt;
+    }
+    for (int hop = 0; hop < 30; hop++)
+    {
+        REQUIRE(coasted.coast(20.0, system, hop * 20.0, 0.0));
+    }
+    CHECK((coasted.position() - stepped.position()).length() < RAILS_TOLERANCE);
+    CHECK((coasted.velocity() - stepped.velocity()).length() < 0.2);
+    CHECK(coasted.spin().length() == 0.0);
+}
+
+TEST_CASE("Coasting on rails won't go below the floor, and leaves the rocket where it was")
+{
+    CircularSolarSystem system;
+    const BodyId earth = system.findBody("Earth");
+    const double radius = system.body(earth).radius + 50.0e3;
+    Rocket rocket;
+    rocket.place(earth, { radius, 0.0, 0.0 }, { 0.0, 0.0, -1000.0 }); // far too slow to stay up
+
+    CHECK(rocket.coast(1.0, system, 0.0, 10.0e3));
+    const Vec3d before = rocket.position();
+    CHECK_FALSE(rocket.coast(300.0, system, 1.0, 10.0e3));
+    CHECK(rocket.position() == before);
+}
+
+TEST_CASE("Coasting on rails into the Moon's sphere of influence switches reference without the true motion jumping")
+{
+    CircularSolarSystem system;
+    const BodyId earth = system.findBody("Earth");
+    const BodyId moon = system.findBody("Moon");
+    const double time = 7.0e5;
+    const Vec3d moonFromEarth = system.positionAt(moon, time) - system.positionAt(earth, time);
+    const double moonSoi = system.body(moon).sphereOfInfluence;
+    const Vec3d start = moonFromEarth - moonFromEarth.normalized() * (moonSoi + 1000.0);
+    const Vec3d velocity = system.velocityAt(moon, time) - system.velocityAt(earth, time) + moonFromEarth.normalized() * 500.0;
+
+    Rocket rocket;
+    rocket.place(earth, start, velocity);
+    REQUIRE(rocket.coast(20.0, system, time, 0.0));
+    CHECK(rocket.reference() == moon);
+
+    // Back on Earth's terms, it's where following Earth's gravity alone would have put it
+    Vec3d expected;
+    Vec3d expectedVelocity;
+    REQUIRE(propagate(start, velocity, system.body(earth).mu, 20.0, expected, expectedVelocity));
+    const Vec3d onEarthTerms = rocket.absolutePosition(system, time + 20.0) - system.positionAt(earth, time + 20.0);
+    CHECK((onEarthTerms - expected).length() < 1.0e-3);
 }

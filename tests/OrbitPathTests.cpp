@@ -16,6 +16,26 @@ namespace
     constexpr double SPHERE = 9.25e7; // Earth's sphere of influence at a tenth of the distance
     constexpr double NO_EDGE = std::numeric_limits<double>::infinity();
 
+    // Follows gravity alone in small steps for a while, as a check on following the orbit by formula
+    void coastBySteps(Vec3d& position, Vec3d& velocity, double seconds, double dt)
+    {
+        auto pull = [](const Vec3d& p)
+        {
+            const double r = p.length();
+            return p * (-MU / (r * r * r));
+        };
+        for (double time = 0.0; time < seconds - dt * 0.5; time += dt)
+        {
+            const Vec3d a1 = pull(position);
+            const Vec3d a2 = pull(position + velocity * (dt * 0.5));
+            const Vec3d a3 = pull(position + (velocity + a1 * (dt * 0.5)) * (dt * 0.5));
+            const Vec3d a4 = pull(position + (velocity + a2 * (dt * 0.5)) * dt);
+            const Vec3d nextPosition = position + (velocity + (a1 + a2 + a3) * (dt / 6.0)) * dt;
+            velocity = velocity + (a1 + a2 * 2.0 + a3 * 2.0 + a4) * (dt / 6.0);
+            position = nextPosition;
+        }
+    }
+
     // Follows gravity alone in small steps until the distance from the centre leaves [low, high], and says when
     double timeToLeave(Vec3d position, Vec3d velocity, double low, double high, double dt)
     {
@@ -123,4 +143,38 @@ TEST_CASE("Something going straight up or standing still has no curve to draw")
 {
     CHECK(predictPath({ RADIUS + 10.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, MU, RADIUS, SPHERE, 100).points.empty());
     CHECK(predictPath({ RADIUS + 10.0, 0.0, 0.0 }, { 300.0, 0.0, 0.0 }, MU, RADIUS, SPHERE, 100).points.empty());
+}
+
+TEST_CASE("Following an orbit by formula lands where small steps of gravity take it")
+{
+    const double r = RADIUS + 200.0e3;
+    const double circular = std::sqrt(MU / r);
+    for (double share : { 1.0, 1.2, 1.6 }) // a circle, an ellipse, and an open curve
+    {
+        CAPTURE(share);
+        Vec3d position{ r, 0.0, 0.0 };
+        Vec3d velocity{ 0.0, 300.0, -circular * share };
+        Vec3d formulaPosition;
+        Vec3d formulaVelocity;
+        REQUIRE(propagate(position, velocity, MU, 3000.0, formulaPosition, formulaVelocity));
+        coastBySteps(position, velocity, 3000.0, 0.5);
+        CHECK((formulaPosition - position).length() < 1.0);
+        CHECK((formulaVelocity - velocity).length() < 1.0e-3);
+    }
+}
+
+TEST_CASE("The angle after a time is the one that time takes to reach, laps included")
+{
+    const double r = RADIUS + 200.0e3;
+    const double circular = std::sqrt(MU / r);
+    for (double share : { 1.0, 1.2, std::sqrt(2.0), 1.6 }) // a circle, an ellipse, a parabola, and an open curve
+    {
+        CAPTURE(share);
+        Conic conic;
+        REQUIRE(conicFrom({ r, 0.0, 0.0 }, { 0.0, 0.0, -circular * share }, MU, conic));
+        for (double seconds : { 10.0, 1500.0, 9000.0 })
+        {
+            CHECK(conic.timeUntil(conic.angleAfter(seconds)) == doctest::Approx(seconds).epsilon(1e-9));
+        }
+    }
 }

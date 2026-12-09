@@ -112,6 +112,11 @@ namespace tenth
         // and turns, then pushes it back out of the ground
         void step(double dt, const SolarSystem& system, double time);
 
+        // Carries it dt seconds along its orbit by formula instead of physics steps, for on-rails time warp: no engines,
+        // air, or ground, and it stops turning. Switches reference body after, if it has crossed a sphere of influence.
+        // False, leaving it where it was, if that would take it below floor metres above the ground.
+        bool coast(double dt, const SolarSystem& system, double time, double floor);
+
         BodyId reference() const { return mReference; }
 
         Vec3d position() const; // of the center of mass

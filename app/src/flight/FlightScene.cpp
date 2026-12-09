@@ -59,6 +59,8 @@ namespace tenth
         constexpr double THROTTLE_RATE = 0.5; // share of full throttle per second while Shift or Ctrl is held
         constexpr double WARP_BUDGET = 0.5; // share of each tick's real time time warp may spend on physics
         constexpr double FUEL_WARNING = 10.0; // seconds of fuel left in a burning section below which warp holds at 1x
+        constexpr double RAILS_HOP = 20.0; // seconds of orbit per hop on rails, short enough not to skip a sphere of influence
+        constexpr double RAILS_FLOOR = 10.0e3; // metres above the ground, or the top of the air if higher, kept clear on rails
 
         constexpr float HUD_MARGIN = 12.0f;
         constexpr ImU32 HUD_PANEL = IM_COL32(14, 20, 28, 225);
@@ -82,7 +84,7 @@ namespace tenth
         constexpr float ARC_RADIUS = 150.0f; // the throttle and climb rate arcs either side of the ball
         constexpr float ARC_WIDTH = 14.0f;
         constexpr ImVec2 ORBIT_STRIP_SIZE = { 340.0f, 50.0f };
-        constexpr ImVec2 CLOCK_SIZE = { 300.0f, 80.0f };
+        constexpr ImVec2 CLOCK_SIZE = { 340.0f, 80.0f };
         constexpr ImVec2 GAME_VIEW_SIZE = { 104.0f, 52.0f };
         constexpr float PAUSE_RADIUS = 15.0f;
         constexpr float WARP_ARROW = 7.0f; // half the height of each time warp arrow
@@ -568,6 +570,15 @@ namespace tenth
         {
             return;
         }
+        mWarp.setRailsAllowed(canCoastOnRails());
+        if (mWarp.onRails())
+        {
+            if (!mWarp.paused())
+            {
+                coastOnRails(dt * mWarp.rate());
+            }
+            return;
+        }
         // A tank about to run dry holds time at 1x until it's empty, so staging isn't missed at speed
         mWarp.run(
             [&]
@@ -613,6 +624,38 @@ namespace tenth
             mGForce += (gForce - mGForce) * std::min(1.0, dt * G_FORCE_SMOOTHING);
         }
         mTime += dt;
+    }
+
+    void FlightScene::coastOnRails(double seconds)
+    {
+        mDebris.clear();
+        mPuffs.clear();
+        mGForce = 0.0;
+        double left = seconds;
+        while (left > 0.0)
+        {
+            const double hop = std::min(left, RAILS_HOP);
+            if (!mRocket.coast(hop, mSolarSystem, mTime, railsFloor()))
+            {
+                mWarp.setLevel(TimeWarp::RAILS_LEVEL - 1);
+                return;
+            }
+            mTime += hop;
+            left -= hop;
+        }
+    }
+
+    bool FlightScene::canCoastOnRails() const
+    {
+        const double height = mRocket.position().length() - mSolarSystem.body(mRocket.reference()).radius;
+        const bool steering = mRocket.steering().lengthSquared() > 0.0;
+        const bool burning = !std::isinf(secondsOfFuel(mRocket.vehicle(), mRocket.pressure()));
+        return !mRocket.onGround() && !burning && !steering && height > railsFloor();
+    }
+
+    double FlightScene::railsFloor() const
+    {
+        return std::max(RAILS_FLOOR, mSolarSystem.body(mRocket.reference()).atmosphereHeight);
     }
 
     void FlightScene::collectDropped()
@@ -1338,7 +1381,7 @@ namespace tenth
         {
             const float left = min.x + 14.0f + WARP_SPACING * i;
             const bool lit = running && i <= mWarp.level();
-            const bool open = mLaunched && (i == 0 || !mWarp.held());
+            const bool open = mLaunched && (i == 0 || !mWarp.held()) && (i < TimeWarp::RAILS_LEVEL || mWarp.railsAllowed());
             const ImU32 ink = !open ? HUD_DIM : (lit ? HUD_GREEN : HUD_MUTED);
             pList->AddTriangleFilled({ left, row - WARP_ARROW }, { left + WARP_ARROW * 1.6f, row }, { left, row + WARP_ARROW }, lit ? ink : HUD_DIM);
             pList->AddTriangle({ left, row - WARP_ARROW }, { left + WARP_ARROW * 1.6f, row }, { left, row + WARP_ARROW }, ink, 1.0f);
@@ -1355,6 +1398,15 @@ namespace tenth
                 if (mWarp.held() && i > 0)
                 {
                     ImGui::SetTooltip("Held at 1x: a burning stage runs dry in under %.0f s", FUEL_WARNING);
+                }
+                else if (i >= TimeWarp::RAILS_LEVEL && !mWarp.railsAllowed())
+                {
+                    ImGui::SetTooltip("%dx on rails: stop burning and steering, and climb %.0f km clear of the ground and air",
+                                      TimeWarp::RATES[i], railsFloor() / 1000.0);
+                }
+                else if (i >= TimeWarp::RAILS_LEVEL)
+                {
+                    ImGui::SetTooltip("%dx on rails: the rocket follows its orbit until something changes it", TimeWarp::RATES[i]);
                 }
                 else
                 {
@@ -1378,7 +1430,7 @@ namespace tenth
         }
         const ImU32 rateInk = mWarp.held() && running ? HUD_ORANGE : (mWarp.rate() > 1 && running ? HUD_YELLOW : HUD_TEXT);
         textRight(pList, max.x - 12.0f, row - 8.0f, 16.0f, rateInk, mWarp.held() && running ? "LOW FUEL  1x" : value);
-        caption(pList, min, max, "TIME WARP");
+        caption(pList, min, max, mWarp.onRails() && running ? "TIME WARP  ON RAILS" : "TIME WARP");
         ImGui::End();
     }
 

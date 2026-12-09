@@ -70,6 +70,14 @@ namespace tenth
         // One fixed step of everything that moves; time warp runs several of these per tick
         void stepPhysics(double dt);
 
+        // On rails the rocket follows its orbit by formula in short hops, dropping back to physics warp if one would
+        // take it too low. Dropped pieces and smoke are left behind.
+        void coastOnRails(double seconds);
+        bool canCoastOnRails() const;
+
+        // How high above the ground the rocket must stay to be on rails: clear of the air, and never skimming the surface
+        double railsFloor() const;
+
         // Steps the dropped pieces and clears away those that have landed and settled or fallen far behind
         void updateDebris(double dt);
         void collectDropped();

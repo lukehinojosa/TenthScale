@@ -5,6 +5,7 @@
 
 #include "flight/Aerodynamics.h"
 #include "flight/Atmosphere.h"
+#include "flight/OrbitPath.h"
 #include "flight/SurfaceFrame.h"
 
 namespace tenth
@@ -481,6 +482,24 @@ namespace tenth
             popNoseCones();
         }
         mClimbRate = climbRate;
+    }
+
+    bool Rocket::coast(double dt, const SolarSystem& system, double time, double floor)
+    {
+        const BodyInfo& body = system.body(mReference);
+        Vec3d nextPosition;
+        Vec3d nextVelocity;
+        if (!propagate(position(), velocity(), body.mu, dt, nextPosition, nextVelocity) || nextPosition.length() < body.radius + floor)
+        {
+            return false;
+        }
+        mBody.setPosition(toCyclone(nextPosition));
+        mBody.setLinearVelocity(toCyclone(nextVelocity));
+        mBody.setAngularVelocity({ 0.0, 0.0, 0.0 });
+        mOnGround = false;
+        mClimbRate = nextVelocity.dot(nextPosition.normalized());
+        updateReference(system, time + dt);
+        return true;
     }
 
     double Rocket::reach() const
