@@ -84,6 +84,11 @@ namespace tenth
 
         // A flash, sparks, and smoke where pieces came apart
         void burst(const Separation& separation);
+
+        // Hitting the ground too fast: the rocket is gone in a fireball and smoke, sized to how tall it was
+        void crash();
+        void explode(const Vec3d& site, double size);
+        void drawCrashed();
         void updateEffects(double dt);
         void drawEffects() const;
 
@@ -127,6 +132,7 @@ namespace tenth
             float radius = 0.1f;
             float growth = 0.0f; // metres per second
             Color color = WHITE;
+            bool weightless = false; // fire and smoke from a crash hang and rise instead of falling
         };
         std::vector<Puff> mPuffs;
         std::mt19937 mRandom{ 7 };
@@ -142,6 +148,8 @@ namespace tenth
         double mTime = 0.0;
         double mGForce = 1.0; // the push felt along the rocket, in multiples of Earth's gravity, smoothed
         bool mLaunched = false;
+        bool mCrashed = false;
+        double mCrashSpeed = 0.0;
         TimeWarp mWarp;
         float mSasPointer = -1.5707963f; // where the dial's rocket points, in screen radians, easing toward the mode
 

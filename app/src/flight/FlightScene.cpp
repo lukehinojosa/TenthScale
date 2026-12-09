@@ -50,6 +50,11 @@ namespace tenth
         constexpr Color FLASH_COLOR = { 255, 240, 190, 255 };
         constexpr Color SPARK_COLOR = { 255, 190, 80, 255 };
         constexpr Color SMOKE_COLOR = { 200, 200, 205, 255 };
+        constexpr Color FIRE_COLOR = { 255, 140, 40, 235 };
+        constexpr Color DEEP_FIRE_COLOR = { 230, 70, 20, 235 };
+        constexpr Color CRASH_SMOKE_COLOR = { 55, 52, 50, 210 };
+        constexpr double CRASH_SPEED = 10.0; // m/s; hitting the ground faster than this destroys a rocket or a dropped piece
+        constexpr ImVec2 CRASH_SIZE = { 320.0f, 112.0f };
         constexpr int SPARK_COUNT = 30; // for a decoupler; smaller charges make fewer
         constexpr int SMOKE_COUNT = 14;
         constexpr float CAMERA_EASE = 2.5f; // per second: how quickly the camera closes the gap to its new framing
@@ -524,6 +529,7 @@ namespace tenth
         mWarp.setPaused(false);
         mGForce = 1.0;
         mLaunched = false;
+        mCrashed = false;
         mDebris.clear();
         mPuffs.clear();
         mMapOpen = false;
@@ -570,7 +576,7 @@ namespace tenth
         {
             return;
         }
-        mWarp.setRailsAllowed(canCoastOnRails());
+        mWarp.setRailsAllowed(!mCrashed && canCoastOnRails());
         if (mWarp.onRails())
         {
             if (!mWarp.paused())
@@ -595,10 +601,22 @@ namespace tenth
 
     void FlightScene::stepPhysics(double dt)
     {
+        // After a crash the wreckage is gone, but the smoke and any falling pieces carry on
+        if (mCrashed)
+        {
+            updateDebris(dt);
+            updateEffects(dt);
+            mTime += dt;
+            return;
+        }
         const Vec3d before = mRocket.velocity();
         const BodyId reference = mRocket.reference();
         updateTarget();
         mRocket.step(dt, mSolarSystem, mTime);
+        if (mRocket.touchdownSpeed() > CRASH_SPEED)
+        {
+            crash();
+        }
         collectDropped();
         updateDebris(dt);
         updateEffects(dt);
@@ -614,7 +632,7 @@ namespace tenth
         }
 
         // What the crew feels is the change in velocity gravity alone wouldn't have made, along the rocket
-        if (mRocket.reference() == reference)
+        if (mRocket.reference() == reference && !mCrashed)
         {
             const Vec3d position = mRocket.position();
             const double distance = position.length();
@@ -749,7 +767,8 @@ namespace tenth
         for (Puff& puff : mPuffs)
         {
             const double distanceSquared = puff.position.lengthSquared();
-            const Vec3d gravity = distanceSquared > 0.0 ? puff.position.normalized() * (-mu / distanceSquared) : Vec3d{};
+            const bool falls = distanceSquared > 0.0 && !puff.weightless;
+            const Vec3d gravity = falls ? puff.position.normalized() * (-mu / distanceSquared) : Vec3d{};
             puff.drift += gravity * dt;
             puff.velocity = puff.drift + (puff.velocity + gravity * dt - puff.drift) * std::exp(-puff.fade * dt);
             puff.position += puff.velocity * dt;
@@ -788,21 +807,112 @@ namespace tenth
             debris.rocket.step(dt, mSolarSystem, mTime);
             const bool still = debris.rocket.onGround() && debris.rocket.velocity().length() < 0.5;
             debris.settledTime = still ? debris.settledTime + dt : 0.0;
+            if (debris.rocket.touchdownSpeed() > CRASH_SPEED)
+            {
+                const RocketDesign& design = debris.rocket.vehicle().design;
+                explode(debris.rocket.position(), design.highestPoint() - design.lowestPoint());
+            }
         }
         std::erase_if(mDebris,
                       [this](const Debris& debris)
                       {
                           const bool far = debris.rocket.reference() != mRocket.reference() ||
                                            (debris.rocket.position() - mRocket.position()).length() > DEBRIS_RANGE;
-                          return far || debris.settledTime > DEBRIS_SETTLE_TIME;
+                          const bool wrecked = debris.rocket.touchdownSpeed() > CRASH_SPEED;
+                          return far || wrecked || debris.settledTime > DEBRIS_SETTLE_TIME;
                       });
+    }
+
+    void FlightScene::crash()
+    {
+        mCrashed = true;
+        mCrashSpeed = mRocket.touchdownSpeed();
+        mRocket.setThrottle(0.0);
+        mRocket.setSas(SasMode::Off);
+        mWarp.stop();
+        mGForce = 0.0;
+        const RocketDesign& design = mRocket.vehicle().design;
+        explode(mRocket.position(), design.highestPoint() - design.lowestPoint());
+
+        // The wreck is gone, so the instruments read it as still where it hit
+        mRocket.place(mRocket.reference(), mRocket.position(), {});
+    }
+
+    // A flash, then rolling fireballs that rise and fade into a column of dark smoke, with burning bits thrown wide
+    void FlightScene::explode(const Vec3d& site, double size)
+    {
+        std::uniform_real_distribution<double> unit(0.0, 1.0);
+        auto between = [&](double low, double high)
+        {
+            return low + (high - low) * unit(mRandom);
+        };
+        auto anyWay = [&]()
+        {
+            Vec3d way{ between(-1.0, 1.0), between(-1.0, 1.0), between(-1.0, 1.0) };
+            return way.lengthSquared() > 1e-6 ? way.normalized() : Vec3d{ 0.0, 1.0, 0.0 };
+        };
+        size = std::max(size, 4.0);
+        const Vec3d up = site.normalized();
+        const Vec3d centre = site + up * (size * 0.15);
+
+        Puff flash;
+        flash.position = centre;
+        flash.life = 0.3;
+        flash.radius = (float)(size * 0.2);
+        flash.growth = (float)(size * 2.0);
+        flash.color = FLASH_COLOR;
+        flash.weightless = true;
+        mPuffs.push_back(flash);
+
+        for (int i = 0; i < 18; i++)
+        {
+            Puff fire;
+            const Vec3d out = (anyWay() + up * 0.6).normalized();
+            fire.position = centre + out * (size * between(0.0, 0.3));
+            fire.velocity = out * (size * between(0.5, 1.2));
+            fire.drift = up * between(2.0, 5.0);
+            fire.fade = 3.0;
+            fire.life = between(0.8, 1.6);
+            fire.radius = (float)(size * between(0.08, 0.14));
+            fire.growth = (float)(size * between(0.2, 0.35));
+            fire.color = i % 3 == 0 ? DEEP_FIRE_COLOR : FIRE_COLOR;
+            fire.weightless = true;
+            mPuffs.push_back(fire);
+        }
+        for (int i = 0; i < 22; i++)
+        {
+            Puff smoke;
+            const Vec3d out = (anyWay() + up * 0.8).normalized();
+            smoke.position = centre + out * (size * between(0.0, 0.25));
+            smoke.velocity = out * (size * between(0.2, 0.5));
+            smoke.drift = up * between(3.0, 7.0);
+            smoke.fade = 1.5;
+            smoke.life = between(3.0, 5.0);
+            smoke.radius = (float)(size * between(0.1, 0.18));
+            smoke.growth = (float)(size * between(0.15, 0.25));
+            smoke.color = CRASH_SMOKE_COLOR;
+            smoke.weightless = true;
+            mPuffs.push_back(smoke);
+        }
+        for (int i = 0; i < 60; i++)
+        {
+            Puff spark;
+            const Vec3d out = (anyWay() + up * 0.7).normalized();
+            spark.position = centre;
+            spark.velocity = out * (size * between(1.0, 3.0));
+            spark.fade = 0.4;
+            spark.life = between(1.0, 2.5);
+            spark.radius = (float)(size * between(0.01, 0.025));
+            spark.color = SPARK_COLOR;
+            mPuffs.push_back(spark);
+        }
     }
 
     // The camera circles the middle of the rocket and never dips below the ground under it
     void FlightScene::onUpdate(double frameDt, double /*alpha*/)
     {
         // Shift and Ctrl ease the throttle up and down; Z opens it fully and X cuts it
-        if (ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard)
+        if (!mCrashed && (ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard))
         {
             const double ease = (double)(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) -
                                 (double)(IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL));
@@ -1181,7 +1291,10 @@ namespace tenth
         drawGround();
         drawPad();
 
-        drawRocket(mRocket);
+        if (!mCrashed)
+        {
+            drawRocket(mRocket);
+        }
         for (const Debris& debris : mDebris)
         {
             drawRocket(debris.rocket);
@@ -1288,6 +1401,40 @@ namespace tenth
         drawGForce();
         drawStageStack();
         drawGameView();
+        if (mCrashed)
+        {
+            drawCrashed();
+        }
+    }
+
+    // Top middle: what happened, and the ways on from it
+    void FlightScene::drawCrashed()
+    {
+        const ImVec2 min = { ((float)GetScreenWidth() - CRASH_SIZE.x) * 0.5f, (float)GetScreenHeight() * 0.1f };
+        const ImVec2 max = offset(min, CRASH_SIZE.x, CRASH_SIZE.y);
+        ImGui::SetNextWindowPos(min, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(CRASH_SIZE, ImGuiCond_Always);
+        ImGui::Begin("Crashed", nullptr, OVERLAY_FLAGS);
+        ImDrawList* pList = ImGui::GetWindowDrawList();
+        panel(pList, min, max, HUD_RED);
+        textCentred(pList, offset(min, CRASH_SIZE.x * 0.5f, 26.0f), 30.0f, HUD_RED, "CRASHED");
+        char detail[64];
+        std::snprintf(detail, sizeof(detail), "Hit the %s at %.0f m/s", mSolarSystem.body(mRocket.reference()).name.c_str(), mCrashSpeed);
+        textCentred(pList, offset(min, CRASH_SIZE.x * 0.5f, 54.0f), 15.0f, HUD_MUTED, detail);
+
+        const float buttonWidth = 130.0f;
+        ImGui::SetCursorScreenPos(offset(min, CRASH_SIZE.x * 0.5f - buttonWidth - 6.0f, 74.0f));
+        if (ImGui::Button("Try again", { buttonWidth, 0.0f }))
+        {
+            onExit();
+            onEnter();
+        }
+        ImGui::SameLine(0.0f, 12.0f);
+        if (ImGui::Button("Back to assembly##crashed", { buttonWidth, 0.0f }))
+        {
+            switchTo(scenes::BUILD);
+        }
+        ImGui::End();
     }
 
     // Top left: where the rocket is, from the body it's around out to the one that body orbits, and the way back
@@ -1300,7 +1447,7 @@ namespace tenth
         ImGui::Begin("Mission", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoFocusOnAppearing);
-        const char* status = !mLaunched ? "On the launch pad" : mRocket.onGround() ? "On the ground" : "Flying";
+        const char* status = !mLaunched ? "On the launch pad" : (mCrashed ? "Crashed" : (mRocket.onGround() ? "On the ground" : "Flying"));
         if (reference.parent != NO_BODY)
         {
             ImGui::TextUnformatted(mSolarSystem.body(reference.parent).name.c_str());

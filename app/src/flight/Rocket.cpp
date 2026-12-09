@@ -104,6 +104,7 @@ namespace tenth
         mBody.setOrientation(fromAxes(upright.east, upright.up, upright.south));
         mBody.setAngularVelocity({ 0.0, 0.0, 0.0 });
         mOnGround = false;
+        mTouchdownSpeed = 0.0;
         mClimbRate = 0.0;
         mDropped.clear();
 
@@ -445,6 +446,8 @@ namespace tenth
 
     void Rocket::step(double dt, const SolarSystem& system, double time)
     {
+        const bool wasOnGround = mOnGround;
+        const double speedBefore = velocity().length();
         updateReference(system, time);
         updateCourse(dt);
 
@@ -474,6 +477,7 @@ namespace tenth
         applyMass();
 
         touchGround(dt, system);
+        mTouchdownSpeed = mOnGround && !wasOnGround ? speedBefore : 0.0;
 
         // Once flying, the moment it stops climbing is the top of the climb
         const double climbRate = velocity().dot(position().normalized());

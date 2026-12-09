@@ -108,6 +108,9 @@ namespace tenth
         // Whether any of it touched the reference body's surface in the last step
         bool onGround() const { return mOnGround; }
 
+        // How fast it was going when it hit the ground in the last step, or 0 if it didn't just hit it
+        double touchdownSpeed() const { return mTouchdownSpeed; }
+
         // One fixed physics step: switches reference body on crossing a sphere of influence, applies gravity, moves
         // and turns, then pushes it back out of the ground
         void step(double dt, const SolarSystem& system, double time);
@@ -186,6 +189,7 @@ namespace tenth
         std::vector<cyclone::Contact> mContacts;
         Vehicle mVehicle;
         bool mOnGround = false;
+        double mTouchdownSpeed = 0.0;
         LaunchPad mPad;
         double mThrust = 0.0;
         double mPressure = 0.0;
