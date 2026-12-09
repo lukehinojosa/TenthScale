@@ -23,8 +23,10 @@ namespace tenth
         mOrbits[earth].eccentricity = 0.0166;
         mOrbits.back().eccentricity = 0.0549; // the moon
 
-        addBody("Jupiter", sun, 6.9911e7, 1.26686534e17, 7.7841e11, JUPITER_START_ANGLE, 0.0);
-        mOrbits.back().eccentricity = 0.0489; // Jupiter
+        const BodyId jupiter = addBody("Jupiter", sun, 6.9911e7, 1.26686534e17, 7.7841e11, JUPITER_START_ANGLE, 0.0);
+        addBody("Europa", jupiter, 3.7374e6, 0.0048695e12, 50.844e8, JUPITER_START_ANGLE + std::numbers::pi / 2, 0.0);
+        mOrbits[jupiter].eccentricity = 0.0489;
+        mOrbits.back().eccentricity = 0.004; // Europa
 
         
         

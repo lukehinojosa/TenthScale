@@ -253,7 +253,8 @@ using namespace tenth;
             const BodyInfo& info = mSystem.body(id);
             const Vec3d at = drawnPosition(id);
             const float radius = (float)(std::sqrt(info.radius) / 300.0);
-            const Color color = info.parent == NO_BODY ? ORANGE : (info.name == "Earth" ? LIME : LIGHTGRAY);
+            const Color color = info.parent == NO_BODY ? YELLOW : (info.name == "Earth" ? LIME : (info.name == "Jupiter" ? RED : LIGHTGRAY));
+
 
             DrawSphere({ (float)at.x, (float)at.y, (float)at.z }, radius, color);
 
@@ -263,14 +264,7 @@ using namespace tenth;
     void PlanetsScene::onGui()
     {
         ImGui::Begin("Planets", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
-        if (ImGui::Button("Launch", { 200.0f, 0.0f }))
-        {
-            launch();
-        }
-        if (ImGui::Button("Reset", { 200.0f, 0.0f }))
-        {
-            resetPositions();
-        }
+
         ImGui::Text("Speeed");
         ImGui::SetNextItemWidth(200.0f);
         ImGui::SliderFloat("##speed", &mSpeed, 0.0f, 1000000.0f);
