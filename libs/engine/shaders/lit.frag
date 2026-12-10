@@ -13,6 +13,7 @@ uniform vec3 viewPos;
 uniform vec3 sunDirection;
 uniform vec3 sunColor;
 uniform float ambient;
+uniform vec3 ambientLight;
 uniform float specularStrength;
 uniform float shininess;
 
@@ -68,7 +69,7 @@ void main()
     vec3 viewDir = normalize(viewPos - fragPosition);
 
     vec3 sunDir = normalize(sunDirection);
-    vec3 light = ambient * sunColor;
+    vec3 light = ambientLight;
     light += (1.0 - sunShadow(normal, sunDir)) * blinnPhong(normal, sunDir, viewDir, sunColor);
 
     for (int i = 0; i < MAX_POINT_LIGHTS; i++)

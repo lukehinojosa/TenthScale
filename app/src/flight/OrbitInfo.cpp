@@ -12,7 +12,7 @@ namespace tenth
         constexpr double CIRCULAR = 1e-9; // below this eccentricity there's no point on the orbit to time toward
     }
 
-    OrbitInfo orbitFrom(const Vec3d& position, const Vec3d& velocity, double mu)
+    OrbitInfo orbitFrom(const Vec3d& position, const Vec3d& velocity, double mu, const Vec3d& north)
     {
         OrbitInfo orbit;
         const double r = position.length();
@@ -29,7 +29,7 @@ namespace tenth
         const double energy = speedSquared * 0.5 - mu / r;
 
         orbit.eccentricity = e;
-        orbit.inclination = h > 0.0 ? std::acos(std::clamp(momentum.y / h, -1.0, 1.0)) : 0.0;
+        orbit.inclination = h > 0.0 ? std::acos(std::clamp(momentum.dot(north.normalized()) / h, -1.0, 1.0)) : 0.0;
         orbit.escaping = energy >= 0.0;
         if (orbit.escaping)
         {

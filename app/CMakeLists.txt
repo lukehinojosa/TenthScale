@@ -34,6 +34,12 @@ add_library(flight STATIC
     src/flight/PlanetSurface.cpp
     src/flight/SpaceSky.cpp
     src/flight/Globe.cpp
+    src/flight/Forest.cpp
+    src/flight/InstancedShape.cpp
+    src/flight/Scatter.cpp
+    src/flight/City.cpp
+    src/flight/FillLight.cpp
+    src/flight/BodyAxes.cpp
     src/flight/MapView.cpp
 )
 target_link_libraries(flight PUBLIC shared cyclone)

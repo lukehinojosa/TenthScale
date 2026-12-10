@@ -10,6 +10,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "flight/FillLight.h"
 #include "flight/Globe.h"
 #include "flight/PlanetSurface.h"
 #include "flight/SpaceSky.h"
@@ -488,10 +489,12 @@ namespace tenth
             if (globes.usesPlanet(id))
             {
                 PlanetSurface::View view;
-                view.axes = axes;
+                view.axes = toBodyFrame(axes, bodyAxes(system, id, flight.time));
                 view.centre = centre;
                 view.camera = camera.position;
                 view.sun = toVector(sun);
+                const FillLight fill = fillLight(system, id, flight.time);
+                view.fill = toVector(fill.direction * fill.strength);
                 view.cameraHeight = (eye - position).length() - info.radius;
                 view.ground = false;
                 earth.draw(view);
@@ -500,7 +503,8 @@ namespace tenth
 
             const BodyAxes turned = bodyAxes(system, id, flight.time);
             const double r = info.radius;
-            globes.drawGlobe(id, placedMatrix(turned.x * r, turned.y * r, turned.z * r, centre), toVector(sun));
+            const FillLight fill = fillLight(system, id, flight.time);
+            globes.drawGlobe(id, placedMatrix(turned.x * r, turned.y * r, turned.z * r, centre), toVector(sun), toVector(fill.direction * fill.strength));
         }
     }
 

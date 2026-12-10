@@ -5,6 +5,7 @@
 
 #include <raylib.h>
 
+#include <engine/Lighting.h>
 #include <engine/Scene.h>
 
 #include "flight/DesignStats.h"
@@ -52,6 +53,16 @@ namespace tenth
         Vector3 sunDirection() const;
         Vector3 sunFrom(BodyId id) const;
 
+        // The way to a body's bright neighbour in the scene's axes, as long as its light is strong
+        Vector3 fillFrom(BodyId id) const;
+
+        // The rocket's burning engines as one light in the scene, or none
+        std::vector<engine::PointLight> flameLights() const;
+
+        // Sets the Sun, the sky, and the engines lighting the rocket and pad this frame
+        void lightScene();
+        Matrix rocketFacing(const Rocket& rocket) const;
+
         // M swaps between following the rocket and the map
         void toggleMap();
         MapView::Flight mapFlight() const;
@@ -61,6 +72,9 @@ namespace tenth
 
         // The raised hardstand with its sloped sides, the flame trench, and the service tower
         void drawPad() const;
+
+        // The pad's frame where Earth's turning has carried it by now, in the Solar System's axes
+        SurfaceFrame padNow() const;
 
         // Draws a rocket or dropped piece where it is, turned however it's facing
         void drawRocket(const Rocket& rocket) const;
@@ -149,6 +163,7 @@ namespace tenth
         double mGForce = 1.0; // the push felt along the rocket, in multiples of Earth's gravity, smoothed
         bool mLaunched = false;
         bool mCrashed = false;
+        double mCameraTime = 0.0; // when the camera last turned with the ground
         double mCrashSpeed = 0.0;
         TimeWarp mWarp;
         float mSasPointer = -1.5707963f; // where the dial's rocket points, in screen radians, easing toward the mode
@@ -158,6 +173,7 @@ namespace tenth
 
         SpaceSky mSky;
         PlanetSurface mPlanet;
+        engine::Lighting mLighting; // for the rocket, the pad, and their parachutes
         BodyGlobes mGlobes; // every body but Earth, shared with the map
         Vector3 mSun{ 0.0f, 1.0f, 0.0f };
 

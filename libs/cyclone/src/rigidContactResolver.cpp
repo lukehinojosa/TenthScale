@@ -82,7 +82,7 @@ void RigidContactResolver::calculateContactBasis(ContactState& c) const
     {
         const real s = 1 / real_sqrt(n.z * n.z + n.x * n.x);
         tangent[0] = Vector3(n.z * s, 0, -n.x * s);
-        tangent[1] = Vector3(n.y * tangent[0].x, n.z * tangent[0].x - n.x * tangent[0].z, -n.y * tangent[0].x);
+        tangent[1] = Vector3(n.y * tangent[0].z, n.z * tangent[0].x - n.x * tangent[0].z, -n.y * tangent[0].x);
     }
     else
     {

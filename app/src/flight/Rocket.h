@@ -52,8 +52,9 @@ namespace tenth
 
         Rocket();
 
-        // Places the rocket relative to a body, standing straight up from it and not spinning
-        void place(BodyId reference, const Vec3d& position, const Vec3d& velocity);
+        // Places the rocket relative to a body, standing straight up from it and not spinning. groundSpin is how
+        // fast the body turns, so the rocket knows how its ground and air move until the first step works it out.
+        void place(BodyId reference, const Vec3d& position, const Vec3d& velocity, const Vec3d& groundSpin = {});
 
         // A pad it can stand on and land on as well as the ground; pieces that come away know it too
         void setPad(const LaunchPad& pad) { mPad = pad; }
@@ -125,6 +126,9 @@ namespace tenth
         Vec3d position() const; // of the center of mass
         Vec3d velocity() const;
 
+        // How fast it moves over the turning ground below, and through the air turning with it
+        Vec3d surfaceVelocity() const;
+
         // How high its lowest point is above the reference body's surface, however it's lying
         double altitude(const SolarSystem& system) const;
 
@@ -175,7 +179,7 @@ namespace tenth
 
         // Hands Cyclone the vehicle's mass and inertia; the body's position stays the center of mass as fuel burns
         void applyMass();
-        void touchGround(double dt, const SolarSystem& system);
+        void touchGround(double dt, const SolarSystem& system, double time);
 
         // Contacts for each of this rocket's outline points inside one of other's parts
         void addContactsInside(Rocket& other, std::vector<cyclone::Contact>& contacts);
@@ -189,6 +193,8 @@ namespace tenth
         std::vector<cyclone::Contact> mContacts;
         Vehicle mVehicle;
         bool mOnGround = false;
+        Vec3d mGroundSpin; // the reference body's, in radians per second about its axes
+        bool mInAir = false; // below the top of the reference body's air, where prograde follows the surface
         double mTouchdownSpeed = 0.0;
         LaunchPad mPad;
         double mThrust = 0.0;

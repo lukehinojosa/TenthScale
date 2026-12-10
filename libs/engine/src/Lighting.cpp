@@ -60,6 +60,7 @@ namespace engine
         mLocSunDirection = GetShaderLocation(mShader, "sunDirection");
         mLocSunColor = GetShaderLocation(mShader, "sunColor");
         mLocAmbient = GetShaderLocation(mShader, "ambient");
+        mLocAmbientLight = GetShaderLocation(mShader, "ambientLight");
         mLocSpecular = GetShaderLocation(mShader, "specularStrength");
         mLocShininess = GetShaderLocation(mShader, "shininess");
         mLocPointCount = GetShaderLocation(mShader, "pointLightCount");
@@ -72,6 +73,13 @@ namespace engine
         mLocShadowTexel = GetShaderLocation(mShader, "shadowTexel");
 
         mLightViewProj = MatrixIdentity();
+
+        // A batch's vertices and normals are already in world space, so raylib mustn't move them again
+        mBatchShader = mShader;
+        mBatchShader.locs = mBatchLocs;
+        std::copy(mShader.locs, mShader.locs + RL_MAX_SHADER_LOCATIONS, mBatchLocs);
+        mBatchLocs[SHADER_LOC_MATRIX_MODEL] = -1;
+        mBatchLocs[SHADER_LOC_MATRIX_NORMAL] = -1;
         if (shadowMapSize <= 0)
         {
             return true;
@@ -107,6 +115,7 @@ namespace engine
         {
             UnloadShader(mShader);
             mShader = Shader{};
+            mBatchShader = Shader{};
         }
         mHasShadowMap = false;
     }
@@ -153,6 +162,8 @@ namespace engine
         SetShaderValue(mShader, mLocSunDirection, &sunDirection, SHADER_UNIFORM_VEC3);
         SetShaderValue(mShader, mLocSunColor, &sunColor, SHADER_UNIFORM_VEC3);
         SetShaderValue(mShader, mLocAmbient, &ambient, SHADER_UNIFORM_FLOAT);
+        const Vector3 ambientLight = ambientColor.a == 0 ? Vector3Scale(sunColor, ambient) : colorToVector(ambientColor, ambient);
+        SetShaderValue(mShader, mLocAmbientLight, &ambientLight, SHADER_UNIFORM_VEC3);
         SetShaderValue(mShader, mLocSpecular, &specularStrength, SHADER_UNIFORM_FLOAT);
         SetShaderValue(mShader, mLocShininess, &shininess, SHADER_UNIFORM_FLOAT);
 
@@ -170,6 +181,10 @@ namespace engine
         SetShaderValueV(mShader, mLocPointPosition, positions, SHADER_UNIFORM_VEC3, MAX_POINT_LIGHTS);
         SetShaderValueV(mShader, mLocPointColor, colors, SHADER_UNIFORM_VEC3, MAX_POINT_LIGHTS);
         SetShaderValueV(mShader, mLocPointRange, ranges, SHADER_UNIFORM_FLOAT, MAX_POINT_LIGHTS);
+
+        // Batches bring world-space vertices, so they draw with no model matrix of their own
+        SetShaderValueMatrix(mShader, mShader.locs[SHADER_LOC_MATRIX_MODEL], MatrixIdentity());
+        SetShaderValueMatrix(mShader, mShader.locs[SHADER_LOC_MATRIX_NORMAL], MatrixIdentity());
 
         int useShadows = (mHasShadowMap && shadowsEnabled) ? 1 : 0;
         SetShaderValue(mShader, mLocShadowsEnabled, &useShadows, SHADER_UNIFORM_INT);

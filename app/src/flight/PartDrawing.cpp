@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <raymath.h>
 #include <rlgl.h>
 
 namespace tenth
@@ -32,6 +33,64 @@ namespace tenth
         return GRAY;
     }
 
+    void drawSolidCone(Vector3 bottom, Vector3 top, float bottomRadius, float topRadius, int sides, Color color)
+    {
+        const Vector3 along = Vector3Subtract(top, bottom);
+        const float length = Vector3Length(along);
+        if (length <= 0.0f || sides < 3)
+        {
+            return;
+        }
+        const Vector3 axis = Vector3Scale(along, 1.0f / length);
+        const Vector3 helper = std::fabs(axis.y) < 0.9f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+        const Vector3 u = Vector3Normalize(Vector3CrossProduct(helper, axis));
+        const Vector3 v = Vector3CrossProduct(axis, u);
+        const float lean = (bottomRadius - topRadius) / length; // how far the sides tip their normals toward the top
+        const auto around = [&](int i)
+        {
+            const float angle = 2.0f * PI * (float)(i % sides) / (float)sides;
+            return Vector3Add(Vector3Scale(u, std::cos(angle)), Vector3Scale(v, std::sin(angle)));
+        };
+        const auto vertex = [](Vector3 normal, Vector3 at)
+        {
+            rlNormal3f(normal.x, normal.y, normal.z);
+            rlVertex3f(at.x, at.y, at.z);
+        };
+        rlBegin(RL_TRIANGLES);
+        rlColor4ub(color.r, color.g, color.b, color.a);
+        for (int i = 0; i < sides; i++)
+        {
+            const Vector3 out0 = around(i);
+            const Vector3 out1 = around(i + 1);
+            const Vector3 b0 = Vector3Add(bottom, Vector3Scale(out0, bottomRadius));
+            const Vector3 b1 = Vector3Add(bottom, Vector3Scale(out1, bottomRadius));
+            const Vector3 t0 = Vector3Add(top, Vector3Scale(out0, topRadius));
+            const Vector3 t1 = Vector3Add(top, Vector3Scale(out1, topRadius));
+            const Vector3 n0 = Vector3Normalize(Vector3Add(out0, Vector3Scale(axis, lean)));
+            const Vector3 n1 = Vector3Normalize(Vector3Add(out1, Vector3Scale(axis, lean)));
+            vertex(n0, b0);
+            vertex(n1, b1);
+            vertex(n1, t1);
+            vertex(n0, b0);
+            vertex(n1, t1);
+            vertex(n0, t0);
+            if (topRadius > 0.0f)
+            {
+                vertex(axis, top);
+                vertex(axis, t0);
+                vertex(axis, t1);
+            }
+            if (bottomRadius > 0.0f)
+            {
+                const Vector3 down = Vector3Negate(axis);
+                vertex(down, bottom);
+                vertex(down, b1);
+                vertex(down, b0);
+            }
+        }
+        rlEnd();
+    }
+
     void drawPart(const PartShape& shape, Vector3 position, float angle, Color color, Color outline)
     {
         const float halfHeight = (float)shape.height * 0.5f;
@@ -41,7 +100,7 @@ namespace tenth
             const Vector3 top = { position.x, position.y + halfHeight, position.z };
             const float bottomRadius = (float)shape.bottomDiameter * 0.5f;
             const float topRadius = (float)shape.topDiameter * 0.5f;
-            DrawCylinderEx(bottom, top, bottomRadius, topRadius, ROUND_SIDES, color);
+            drawSolidCone(bottom, top, bottomRadius, topRadius, ROUND_SIDES, color);
             DrawCylinderWiresEx(bottom, top, bottomRadius, topRadius, ROUND_SIDES, outline);
             return;
         }

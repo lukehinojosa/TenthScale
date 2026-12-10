@@ -17,6 +17,9 @@ namespace tenth
 
     Color categoryColor(PartCategory category);
 
+    // A cone or cylinder from bottom to top with its ends capped, carrying normals so it can be lit
+    void drawSolidCone(Vector3 bottom, Vector3 top, float bottomRadius, float topRadius, int sides, Color color);
+
     // Draws a part centred on position; angle turns box parts to face out from the side they're on
     void drawPart(const PartShape& shape, Vector3 position, float angle, Color color, Color outline);
 
