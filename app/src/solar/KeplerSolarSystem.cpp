@@ -28,8 +28,11 @@ namespace tenth
         mOrbits[jupiter].eccentricity = 0.0489;
         mOrbits.back().eccentricity = 0.004; // Europa
 
-        
-        
+        const BodyId mars = addBody("Mars", sun, 5.871e6, 3.986004418e14, 3.524e11, JUPITER_START_ANGLE, 0.0);
+        mOrbits.back().eccentricity = 0.0934; // Mars
+
+        const BodyId mercury = addBody("Mercury", sun, 2.871e6, 3.986004418e14, 0.224e11, EARTH_START_ANGLE, 0.0);
+        mOrbits.back().eccentricity = 0.0934; // Mars
 
 
     }

@@ -253,7 +253,7 @@ using namespace tenth;
             const BodyInfo& info = mSystem.body(id);
             const Vec3d at = drawnPosition(id);
             const float radius = (float)(std::sqrt(info.radius) / 300.0);
-            const Color color = info.parent == NO_BODY ? YELLOW : (info.name == "Earth" ? LIME : (info.name == "Jupiter" ? RED : LIGHTGRAY));
+            const Color color = info.parent == NO_BODY ? YELLOW : (info.name == "Earth" ? LIME : (info.name == "Jupiter" ? BROWN : (info.name == "Mars" ? ORANGE : LIGHTGRAY)));
 
 
             DrawSphere({ (float)at.x, (float)at.y, (float)at.z }, radius, color);
