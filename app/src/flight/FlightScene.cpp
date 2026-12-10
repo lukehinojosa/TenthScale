@@ -16,6 +16,7 @@
 #include "flight/Atmosphere.h"
 #include "flight/FillLight.h"
 #include "flight/PartDrawing.h"
+#include "flight/PartShader.h"
 #include "flight/Scatter.h"
 #include "flight/StageSymbol.h"
 #include "shared/SceneNames.h"
@@ -57,6 +58,8 @@ namespace tenth
         constexpr double DAY_SKY_LIGHT = 0.4;
         constexpr Vector3 NIGHT_SKY_LIGHT = { 0.6f, 0.68f, 0.85f };
         constexpr double SPACE_LIGHT = 0.03; // a little light everywhere, so a shaded side is never lost to black
+        constexpr Vector3 EARTH_GROUND = { 0.3f, 0.32f, 0.26f };
+        constexpr Vector3 BARE_GROUND = { 0.32f, 0.31f, 0.3f };
         constexpr Color CANOPY_COLOR = { 240, 120, 40, 255 };
         constexpr Color CANOPY_STRIPE_COLOR = { 245, 245, 240, 255 };
         constexpr Color FLASH_COLOR = { 255, 240, 190, 255 };
@@ -524,6 +527,7 @@ namespace tenth
         mLighting.init(0);
         mLighting.specularStrength = 0.25f;
         mLighting.shininess = 24.0f;
+        mParts.init();
     }
 
     void FlightScene::onUnload()
@@ -532,6 +536,7 @@ namespace tenth
         mPlanet.unload();
         mGlobes.unload();
         mLighting.unload();
+        mParts.unload();
     }
 
     // The rocket rolls out as built and stands on top of pad 39A with its tanks full
@@ -1180,6 +1185,15 @@ namespace tenth
                                    (unsigned char)(ambient.z / strongest * 255.0f), 255 };
         mLighting.pointLights = flameLights();
         mLighting.apply(getCamera());
+
+        // The sky the metal mirrors above, and the ground below lit by the same Sun and sky
+        const Vector3 sky = Vector3Add(Vector3Scale(DAY_SKY, (float)(seen * inAir)),
+                                       Vector3Scale(NIGHT_SKY_LIGHT, (float)(SKY_FILL + fill.strength) * 0.5f));
+        const Vector3 groundTint = air ? EARTH_GROUND : BARE_GROUND;
+        const float groundLight = (float)(seen * std::max(elevation, 0.0)) + strongest;
+        mSurroundings.up = up;
+        mSurroundings.sky = sky;
+        mSurroundings.ground = Vector3Scale(Vector3Multiply(groundTint, sunColor), groundLight);
     }
 
     void FlightScene::toggleMap()
@@ -1437,6 +1451,8 @@ namespace tenth
         rlDrawRenderBatchActive();
         BeginShaderMode(mLighting.getBatchShader());
         drawPad();
+        EndShaderMode();
+        mParts.begin(mLighting, getCamera(), mSurroundings);
         if (!mCrashed)
         {
             drawRocket(mRocket);
@@ -1445,7 +1461,7 @@ namespace tenth
         {
             drawRocket(debris.rocket);
         }
-        EndShaderMode();
+        mParts.end();
         if (!mCrashed)
         {
             rlPushMatrix();

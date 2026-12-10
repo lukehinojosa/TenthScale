@@ -26,6 +26,7 @@ add_library(flight STATIC
     src/flight/DesignStats.cpp
     src/flight/DesignFile.cpp
     src/flight/PartDrawing.cpp
+    src/flight/PartShader.cpp
     src/flight/StageSymbol.cpp
     src/flight/OrbitInfo.cpp
     src/flight/OrbitPath.cpp

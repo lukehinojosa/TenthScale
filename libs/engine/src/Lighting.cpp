@@ -153,6 +153,32 @@ namespace engine
         EndTextureMode();
     }
 
+    void Lighting::uploadTo(const Shader& shader, const Camera3D& camera) const
+    {
+        SetShaderValue(shader, GetShaderLocation(shader, "viewPos"), &camera.position, SHADER_UNIFORM_VEC3);
+        const Vector3 sunDirection = Vector3Normalize(sun.direction);
+        const Vector3 sunColor = colorToVector(sun.color, sun.intensity);
+        const Vector3 ambientLight = ambientColor.a == 0 ? Vector3Scale(sunColor, ambient) : colorToVector(ambientColor, ambient);
+        SetShaderValue(shader, GetShaderLocation(shader, "sunDirection"), &sunDirection, SHADER_UNIFORM_VEC3);
+        SetShaderValue(shader, GetShaderLocation(shader, "sunColor"), &sunColor, SHADER_UNIFORM_VEC3);
+        SetShaderValue(shader, GetShaderLocation(shader, "ambientLight"), &ambientLight, SHADER_UNIFORM_VEC3);
+
+        int count = std::min((int)pointLights.size(), MAX_POINT_LIGHTS);
+        Vector3 positions[MAX_POINT_LIGHTS]{};
+        Vector3 colors[MAX_POINT_LIGHTS]{};
+        float ranges[MAX_POINT_LIGHTS]{};
+        for (int i = 0; i < count; i++)
+        {
+            positions[i] = pointLights[i].position;
+            colors[i] = colorToVector(pointLights[i].color, pointLights[i].intensity);
+            ranges[i] = std::max(pointLights[i].range, 0.01f);
+        }
+        SetShaderValue(shader, GetShaderLocation(shader, "pointLightCount"), &count, SHADER_UNIFORM_INT);
+        SetShaderValueV(shader, GetShaderLocation(shader, "pointLightPosition"), positions, SHADER_UNIFORM_VEC3, MAX_POINT_LIGHTS);
+        SetShaderValueV(shader, GetShaderLocation(shader, "pointLightColor"), colors, SHADER_UNIFORM_VEC3, MAX_POINT_LIGHTS);
+        SetShaderValueV(shader, GetShaderLocation(shader, "pointLightRange"), ranges, SHADER_UNIFORM_FLOAT, MAX_POINT_LIGHTS);
+    }
+
     void Lighting::apply(const Camera3D& camera)
     {
         SetShaderValue(mShader, mLocViewPos, &camera.position, SHADER_UNIFORM_VEC3);

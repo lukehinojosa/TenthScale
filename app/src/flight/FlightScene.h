@@ -13,6 +13,7 @@
 #include "flight/LaunchPad.h"
 #include "flight/MapView.h"
 #include "flight/OrbitInfo.h"
+#include "flight/PartShader.h"
 #include "flight/PlanetSurface.h"
 #include "flight/Rocket.h"
 #include "flight/RocketDesign.h"
@@ -174,6 +175,8 @@ namespace tenth
         SpaceSky mSky;
         PlanetSurface mPlanet;
         engine::Lighting mLighting; // for the rocket, the pad, and their parachutes
+        PartShader mParts;
+        Surroundings mSurroundings; // what the rocket's metal mirrors this frame
         BodyGlobes mGlobes; // every body but Earth, shared with the map
         Vector3 mSun{ 0.0f, 1.0f, 0.0f };
 

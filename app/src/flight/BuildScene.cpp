@@ -33,6 +33,7 @@ namespace tenth
         constexpr double ANGLE_STEP = 15.0 * DEG2RAD; // side-mounted parts snap round the rocket in these steps
         constexpr int MAX_SYMMETRY = 4;
         constexpr Color FLOOR_COLOR = { 58, 60, 66, 255 };
+        constexpr Surroundings HALL = { { 0.0f, 1.0f, 0.0f }, { 0.8f, 0.82f, 0.86f }, { 0.2f, 0.21f, 0.23f } };
         constexpr Color WALL_COLOR = { 82, 88, 98, 255 };
         constexpr Color SIDE_WALL_COLOR = { 72, 78, 88, 255 };
         constexpr Color CEILING_COLOR = { 46, 48, 54, 255 };
@@ -186,6 +187,21 @@ namespace tenth
         {
             mSurfaceGravity = solarSystem.surfaceGravity(earth);
         }
+    }
+
+    void BuildScene::onLoad()
+    {
+        mParts.init();
+        mHallLights.sun.direction = Vector3Normalize({ 0.45f, 1.0f, 0.6f });
+        mHallLights.sun.color = { 255, 248, 236, 255 };
+        mHallLights.sun.intensity = 0.9f;
+        mHallLights.ambient = 0.4f;
+        mHallLights.ambientColor = { 215, 222, 240, 255 };
+    }
+
+    void BuildScene::onUnload()
+    {
+        mParts.unload();
     }
 
     void BuildScene::onEnter()
@@ -536,18 +552,27 @@ namespace tenth
     {
         drawHall(getCamera().position);
 
+        // Parts in their finishes, then outlines only round the ones picked out
         const Vector3 offset = designOffset();
+        mParts.begin(mHallLights, getCamera(), HALL);
         for (PartIndex i = 0; i < mDesign.partCount(); i++)
         {
             const PlacedPart& placed = mDesign.part(i);
-            Color color = categoryColor(placed.pDefinition->category);
-            const bool highlighted = isHighlighted(i);
-            if (sameSymmetry(i, mHovered) || highlighted)
+            PartLook look = partLook(*placed.pDefinition);
+            if (sameSymmetry(i, mHovered) || isHighlighted(i))
             {
-                color = ColorBrightness(color, 0.25f);
+                look.color = ColorBrightness(look.color, 0.3f);
             }
-            const Color outline = sameSymmetry(i, mSelected) || highlighted ? SELECTED_OUTLINE : ColorBrightness(color, -0.5f);
-            drawPart(drawnShape(mDesign, i), Vector3Add(toRaylib(placed.position), offset), (float)placed.angle, color, outline);
+            drawFinishedPart(drawnShape(mDesign, i), Vector3Add(toRaylib(placed.position), offset), (float)placed.angle, look);
+        }
+        mParts.end();
+        for (PartIndex i = 0; i < mDesign.partCount(); i++)
+        {
+            const PlacedPart& placed = mDesign.part(i);
+            if (sameSymmetry(i, mSelected) || isHighlighted(i))
+            {
+                drawPartOutline(drawnShape(mDesign, i), Vector3Add(toRaylib(placed.position), offset), (float)placed.angle, SELECTED_OUTLINE);
+            }
         }
 
         if (mShowMarkers && !mDesign.empty())

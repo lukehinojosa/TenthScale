@@ -62,6 +62,10 @@ namespace engine
         // Uploads lights, the camera position, and the shadow map; call before drawing lit models
         void apply(const Camera3D& camera);
 
+        // Uploads the same lights and camera position to another shader that names its uniforms as lit.frag does,
+        // for materials of its own; shadows stay with the built-in shader
+        void uploadTo(const Shader& shader, const Camera3D& camera) const;
+
     private:
         bool beginShadowPass(Vector3 focus);
         void endShadowPass();
