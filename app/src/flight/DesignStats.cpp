@@ -5,6 +5,11 @@
 
 namespace tenth
 {
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: How deep each part sits in its section
+    // Luke Hinojosa: all of it
+    */
     std::vector<int> sectionDepths(const RocketDesign& design)
     {
         // Parents come before children, so each part's depth builds on its parent's
@@ -18,6 +23,11 @@ namespace tenth
         return depths;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where each section starts
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> sectionStarts(const RocketDesign& design)
     {
         std::vector<PartIndex> starts(design.partCount(), 0);
@@ -29,6 +39,11 @@ namespace tenth
         return starts;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where air pushes on the rocket on average
+    // Luke Hinojosa: all of it
+    */
     Vec3d centerOfPressure(const RocketDesign& design)
     {
         Vec3d weighted;
@@ -47,12 +62,22 @@ namespace tenth
 
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Efficiency of engines firing together
+        // Luke Hinojosa: all of it
+        */
         // Engines firing together act like one engine whose efficiency weighs each by its share of the fuel flow
         double combinedIsp(double totalThrust, double flowSum)
         {
             return flowSum > 0.0 ? totalThrust / flowSum : 0.0;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Speed change from burning fuel
+        // Luke Hinojosa: all of it
+        */
         double rocketEquation(double isp, double startMass, double endMass)
         {
             if (isp <= 0.0 || endMass <= 0.0 || startMass <= endMass)
@@ -62,6 +87,11 @@ namespace tenth
             return isp * STANDARD_GRAVITY * std::log(startMass / endMass);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Drops a decoupler and what hangs off it
+        // Luke Hinojosa: all of it
+        */
         // Drops the decoupler and everything attached through it; children come after parents, so one pass does it
         void detach(const RocketDesign& design, PartIndex decoupler, std::vector<bool>& attached)
         {
@@ -80,6 +110,11 @@ namespace tenth
 
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Works out each stage's speed change and thrust
+        // Luke Hinojosa: all of it
+        */
         // Stages before firstStage have already fired; the one just before it is what's burning now, so it lights
         // nothing new but still counts
         DesignStats simulateStages(const RocketDesign& design, double surfaceGravity, std::vector<double> fuel, std::vector<bool> lit,
@@ -182,6 +217,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Stage stats for a design
+    // Luke Hinojosa: all of it
+    */
     DesignStats computeStats(const RocketDesign& design, double surfaceGravity)
     {
         std::vector<double> fuel;
@@ -192,6 +232,11 @@ namespace tenth
         return simulateStages(design, surfaceGravity, fuel, std::vector<bool>(design.partCount(), false), 0);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Stage stats for a flying vehicle
+    // Luke Hinojosa: all of it
+    */
     DesignStats computeStats(const Vehicle& vehicle, double surfaceGravity)
     {
         return simulateStages(vehicle.design, surfaceGravity, vehicle.fuel, vehicle.lit, vehicle.nextStage);

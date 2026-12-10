@@ -11,6 +11,11 @@ namespace tenth
         constexpr double SEEN = 75.0; // real moonlight is far too dim to see on screen, so it's squashed up to this
         constexpr double BRIGHTEST = 0.3;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Which neighbour lights a body's night side
+        // Luke Hinojosa: all of it
+        */
         // The neighbour that lights a body: a moon's planet, or a planet's biggest moon
         BodyId neighbour(const SolarSystem& system, BodyId lit)
         {
@@ -35,6 +40,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moonlight or earthshine on a body
+    // Luke Hinojosa: all of it
+    */
     FillLight fillLight(const SolarSystem& system, BodyId lit, double time)
     {
         FillLight light;

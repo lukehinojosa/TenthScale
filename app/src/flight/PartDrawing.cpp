@@ -21,6 +21,11 @@ namespace tenth
             float height = 1.0f;
         };
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Builds a cone's triangles
+        // Luke Hinojosa: all of it
+        */
         void coneVertices(Vector3 bottom, Vector3 top, float bottomRadius, float topRadius, int sides, Color color, Marking marking)
         {
             const Vector3 along = Vector3Subtract(top, bottom);
@@ -84,6 +89,11 @@ namespace tenth
             rlEnd();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Builds a box's triangles
+        // Luke Hinojosa: all of it
+        */
         // A box centred on the origin, reaching out along +Z, marked with its finish, how far out, and how high
         void boxVertices(float thickness, float height, float span, Color color, float finish)
         {
@@ -116,6 +126,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finish and colour of a part
+    // Luke Hinojosa: all of it
+    */
     PartLook partLook(const PartDefinition& definition)
     {
         switch (definition.category)
@@ -140,6 +155,11 @@ namespace tenth
         return { GRAY, Finish::Plain };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Colour of a part category
+    // Luke Hinojosa: all of it
+    */
     Color categoryColor(PartCategory category)
     {
         switch (category)
@@ -160,11 +180,21 @@ namespace tenth
         return GRAY;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a capped cone with normals
+    // Luke Hinojosa: all of it
+    */
     void drawSolidCone(Vector3 bottom, Vector3 top, float bottomRadius, float topRadius, int sides, Color color)
     {
         coneVertices(bottom, top, bottomRadius, topRadius, sides, color, {});
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a part in flat colours
+    // Luke Hinojosa: all of it
+    */
     void drawPart(const PartShape& shape, Vector3 position, float angle, Color color, Color outline)
     {
         const float halfHeight = (float)shape.height * 0.5f;
@@ -186,6 +216,11 @@ namespace tenth
         drawPartOutline(shape, position, angle, outline);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a part in its finish
+    // Luke Hinojosa: all of it
+    */
     void drawFinishedPart(const PartShape& shape, Vector3 position, float angle, PartLook look)
     {
         const float halfHeight = (float)shape.height * 0.5f;
@@ -208,6 +243,11 @@ namespace tenth
         rlTexCoord2f(0.0f, 0.0f);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a part's outline
+    // Luke Hinojosa: all of it
+    */
     void drawPartOutline(const PartShape& shape, Vector3 position, float angle, Color outline)
     {
         const float halfHeight = (float)shape.height * 0.5f;
@@ -225,6 +265,11 @@ namespace tenth
         rlPopMatrix();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Shape of a part as drawn
+    // Luke Hinojosa: all of it
+    */
     PartShape drawnShape(const RocketDesign& design, PartIndex index)
     {
         PartShape shape = design.part(index).shape;
@@ -235,6 +280,11 @@ namespace tenth
         return shape;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a whole rocket
+    // Luke Hinojosa: all of it
+    */
     void drawDesign(const RocketDesign& design, Vector3 offset, const std::vector<Vec3d>* pGimbal)
     {
         for (PartIndex i = 0; i < design.partCount(); i++)
@@ -262,6 +312,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Box round a part for picking
+    // Luke Hinojosa: all of it
+    */
     BoundingBox partBounds(const PartShape& shape, Vector3 position, float angle)
     {
         const float halfHeight = (float)shape.height * 0.5f;

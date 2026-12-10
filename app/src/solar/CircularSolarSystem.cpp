@@ -12,6 +12,11 @@ namespace tenth
         constexpr double MOON_START_ANGLE = 3.8; // radians round Earth
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds the Sun, Earth, and Moon
+    // Luke Hinojosa: all of it
+    */
     CircularSolarSystem::CircularSolarSystem()
     {
         const BodyId sun = addBody("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
@@ -21,6 +26,11 @@ namespace tenth
         addBody("Moon", earth, 1.7374e6, 4.9048695e12, 3.844e8, MOON_START_ANGLE, 0.0);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds a body on a circular orbit
+    // Luke Hinojosa: all of it
+    */
     BodyId CircularSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
                                         double startAngle, double realAtmosphereHeight)
     {
@@ -50,22 +60,43 @@ namespace tenth
         return (BodyId)mBodies.size() - 1;
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Number of bodies
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed it
+    */
     int CircularSolarSystem::getBodyCount() const
     {
         return (int)mBodies.size();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: A body's details
+    // Luke Hinojosa: all of it
+    */
     const BodyInfo& CircularSolarSystem::body(BodyId id) const
     {
         return mBodies.at(id);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Angle round an orbit
+    // Luke Hinojosa: all of it
+    */
     double CircularSolarSystem::angleAt(BodyId id, double time) const
     {
         const Orbit& orbit = mOrbits[id];
         return orbit.startAngle + 2.0 * std::numbers::pi * time / orbit.period;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Position at a time
+    // Luke Hinojosa: all of it
+    */
     // Orbits run anticlockwise seen from above (+Y), in the XZ plane
     Vec3d CircularSolarSystem::positionAt(BodyId id, double time) const
     {
@@ -79,6 +110,11 @@ namespace tenth
         return positionAt(info.parent, time) + Vec3d{ radius * std::cos(angle), 0.0, -radius * std::sin(angle) };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Velocity at a time
+    // Luke Hinojosa: all of it
+    */
     Vec3d CircularSolarSystem::velocityAt(BodyId id, double time) const
     {
         const BodyInfo& info = body(id);
@@ -91,6 +127,12 @@ namespace tenth
         return velocityAt(info.parent, time) + Vec3d{ -speed * std::sin(angle), 0.0, -speed * std::cos(angle) };
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Which body's gravity rules a point
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     // Starts at the Sun and steps down into whichever child's sphere of influence holds the position
     BodyId CircularSolarSystem::dominantBody(const Vec3d& position, double time) const
     {

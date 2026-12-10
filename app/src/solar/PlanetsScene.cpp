@@ -24,17 +24,32 @@ using namespace tenth;
         constexpr double DAMPING = 0.8; // how quickly it stops swinging
         constexpr float CLICK_RADIUS = 12.0f; // bigger than the small planets so they're easier to click
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: The shared random engine
+        // Luke Hinojosa: all of it
+        */
         std::mt19937& randomEngine()
         {
             static std::mt19937 engine(std::random_device{}());
             return engine;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Random whole number in a range
+        // Luke Hinojosa: all of it
+        */
         int randomBetween(int low, int high)
         {
             return std::uniform_int_distribution<int>(low, high)(randomEngine());
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Pushes a coordinate away from the sun
+        // Luke Hinojosa: all of it
+        */
         // Pushes a coordinate near the sun out by half the room, so no planet starts inside it
         cyclone::real awayFromCentre(cyclone::real value)
         {
@@ -49,6 +64,11 @@ using namespace tenth;
             return value;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a mesh as wires
+        // Luke Hinojosa: all of it
+        */
         // Outlines every triangle with lines, since the web build's graphics have no wireframe mode
         void drawWires(const Mesh& mesh, const Matrix& transform, Color color)
         {
@@ -70,6 +90,12 @@ using namespace tenth;
             }
         }
     
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Sets up the planet sandbox
+    // Luke Hinojosa: the rest
+    // Calvin Williams: the solar system and the planet pushes
+    */
     PlanetsScene::PlanetsScene(const SolarSystem& system) : mSystem(system), mContacts(MAX_CONTACTS)
     {
         mPushes.resize(mSystem.getBodyCount());
@@ -86,6 +112,11 @@ using namespace tenth;
         
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds a planet body
+    // Luke Hinojosa: all of it
+    */
     void PlanetsScene::addBody(int index, cyclone::real radius, cyclone::real mass, cyclone::Vector3 position)
     {
         Body& body = mBodies[index];
@@ -103,6 +134,11 @@ using namespace tenth;
         body.collider.updateInternals();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Random starting position
+    // Luke Hinojosa: all of it
+    */
     cyclone::Vector3 PlanetsScene::randomPosition()
     {
         const cyclone::real x = awayFromCentre(randomBetween(-ROOM_SIZE, ROOM_SIZE));
@@ -111,6 +147,11 @@ using namespace tenth;
         return cyclone::Vector3(x, y, z);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sends the planets round the sun
+    // Luke Hinojosa: all of it
+    */
     // Sends each planet sideways around the sun, faster the further out it is, with a random tilt
     void PlanetsScene::launch()
     {
@@ -123,6 +164,11 @@ using namespace tenth;
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Puts the planets back at the start
+    // Luke Hinojosa: all of it
+    */
     void PlanetsScene::resetPositions()
     {
         for (int i = 0; i < PLANET_COUNT; i++)
@@ -133,6 +179,11 @@ using namespace tenth;
         launch();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the planet models
+    // Luke Hinojosa: all of it
+    */
     // The models need the window's graphics context, so they're made on first entry
     void PlanetsScene::onLoad()
     {
@@ -140,12 +191,23 @@ using namespace tenth;
         mSunModel = LoadModelFromMesh(GenMeshSphere((float)SUN_RADIUS, 16, 16));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the planet models
+    // Luke Hinojosa: all of it
+    */
     void PlanetsScene::onUnload()
     {
         UnloadModel(mPlanetModel);
         UnloadModel(mSunModel);
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Resets the camera and planets
+    // Luke Hinojosa: the rest
+    // Calvin Williams: the camera's start
+    */
     void PlanetsScene::onEnter()
     {
         getCamera().position = { 0.0f, 400.0f, 500.0f };
@@ -155,6 +217,11 @@ using namespace tenth;
         getCamera().projection = CAMERA_PERSPECTIVE;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Pulls the planets together by gravity
+    // Luke Hinojosa: all of it
+    */
     // Every body pulls each planet toward it; the sun is held in place
     void PlanetsScene::applyGravity()
     {
@@ -176,6 +243,12 @@ using namespace tenth;
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Pushes a clicked planet
+    // Luke Hinojosa: the rest
+    // Calvin Williams: finding planets by where they are drawn
+    */
     // Holding the left mouse on a planet pushes it away from the camera
     void PlanetsScene::pushClickedPlanet(double dt)
     {
@@ -195,6 +268,12 @@ using namespace tenth;
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Steps gravity, pushes, and collisions
+    // Luke Hinojosa: the rest
+    // Calvin Williams: solar system time and the springs back to orbit
+    */
     void PlanetsScene::onFixedUpdate(double dt)
     {
         mTime += dt * mSpeed;
@@ -229,11 +308,21 @@ using namespace tenth;
         mResolver.resolveContacts(mCollisionData.contactArray, mCollisionData.contactCount);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Handles the camera
+    // Luke Hinojosa: all of it
+    */
     void PlanetsScene::onUpdate(double frameDt, double /*alpha*/)
     {
         mFlyCamera.update(getCamera(), (float)frameDt);
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Where a planet is drawn
+    // Calvin Williams: all of it
+    */
     Vec3d PlanetsScene::drawnPosition(BodyId id) const
     {
         const BodyId parent = mSystem.body(id).parent;
@@ -245,6 +334,12 @@ using namespace tenth;
         return drawnPosition(parent) + offset.normalized() * (std::sqrt(offset.length()) / 1200.0) + mPushes[id].offset;
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Draws the planets
+    // Luke Hinojosa: the rest
+    // Calvin Williams: drawing the solar system's bodies
+    */
     void PlanetsScene::onDraw3D()
     {
         ClearBackground(BLACK);
@@ -261,6 +356,12 @@ using namespace tenth;
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Draws the speed controls
+    // Luke Hinojosa: the rest
+    // Calvin Williams: the speed slider
+    */
     void PlanetsScene::onGui()
     {
         ImGui::Begin("Planets", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);

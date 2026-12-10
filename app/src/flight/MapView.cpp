@@ -53,27 +53,52 @@ namespace tenth
         constexpr ImU32 MOON_DOT = IM_COL32(175, 175, 175, 255);
         constexpr float LABEL_SIZE = 13.0f;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts to a raylib vector
+        // Luke Hinojosa: all of it
+        */
         Vector3 toVector(const Vec3d& v)
         {
             return { (float)v.x, (float)v.y, (float)v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts from a raylib vector
+        // Luke Hinojosa: all of it
+        */
         Vec3d toVec3d(Vector3 v)
         {
             return { v.x, v.y, v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Moves an ImGui point by an offset
+        // Luke Hinojosa: all of it
+        */
         ImVec2 offset(ImVec2 a, float x, float y)
         {
             return { a.x + x, a.y + y };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Fades an ImGui colour
+        // Luke Hinojosa: all of it
+        */
         ImU32 withAlpha(ImU32 color, float share)
         {
             const unsigned int alpha = (unsigned int)((float)((color >> IM_COL32_A_SHIFT) & 0xFF) * std::clamp(share, 0.0f, 1.0f));
             return (color & ~IM_COL32_A_MASK) | (alpha << IM_COL32_A_SHIFT);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Upper cases a name
+        // Luke Hinojosa: all of it
+        */
         std::string upper(const std::string& name)
         {
             std::string result = name;
@@ -84,6 +109,11 @@ namespace tenth
             return result;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a number with commas
+        // Luke Hinojosa: all of it
+        */
         std::string grouped(double value)
         {
             std::string digits = std::to_string((long long)std::llround(std::abs(value)));
@@ -94,12 +124,22 @@ namespace tenth
             return (value < 0.0 ? "-" : "") + digits;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a height with its unit
+        // Luke Hinojosa: all of it
+        */
         // Metres while it's low, kilometres above that
         std::string heightText(double metres)
         {
             return std::abs(metres) < 10000.0 ? grouped(metres) + " m" : grouped(metres / 1000.0) + " km";
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a countdown
+        // Luke Hinojosa: all of it
+        */
         // How long until something happens, as in T-00:46:05, with days in front once it's that far off
         std::string countdown(double seconds)
         {
@@ -136,6 +176,11 @@ namespace tenth
 
             double depth(const Vec3d& p) const { return (p - eye).dot(forward); }
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: Projects a point onto the screen
+            // Luke Hinojosa: all of it
+            */
             ImVec2 place(const Vec3d& p) const
             {
                 const Vec3d d = p - eye;
@@ -143,6 +188,11 @@ namespace tenth
                 return { middle.x + (float)(d.dot(right) / z * scale), middle.y - (float)(d.dot(up) / z * scale) };
             }
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: Whether a body hides a point
+            // Luke Hinojosa: all of it
+            */
             bool hidden(const Vec3d& p) const
             {
                 const Vec3d d = p - eye;
@@ -172,6 +222,11 @@ namespace tenth
                 return false;
             }
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: Whether a point is on screen and in view
+            // Luke Hinojosa: all of it
+            */
             // On screen and not behind a body
             bool shows(const Vec3d& p, ImVec2& at) const
             {
@@ -183,6 +238,11 @@ namespace tenth
                 return true;
             }
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: How many pixels a sphere spans
+            // Luke Hinojosa: all of it
+            */
             float pixels(const Vec3d& centre, double radius) const
             {
                 const double z = depth(centre);
@@ -190,6 +250,11 @@ namespace tenth
             }
         };
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes a projector for the camera
+        // Luke Hinojosa: all of it
+        */
         Projector makeProjector(const Camera3D& camera)
         {
             Projector view;
@@ -204,6 +269,11 @@ namespace tenth
             return view;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a path line on screen
+        // Luke Hinojosa: all of it
+        */
         // A line through points measured from the view's centre, broken where a body hides it and cut short where it
         // passes behind the eye
         void drawLine(ImDrawList* pList, const Projector& view, const std::vector<Vec3d>& points, ImU32 color, float thickness)
@@ -249,12 +319,22 @@ namespace tenth
             flush();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Whether the mouse is in a box
+        // Luke Hinojosa: all of it
+        */
         bool mouseOver(ImVec2 min, ImVec2 max)
         {
             const ImVec2 mouse = ImGui::GetMousePos();
             return mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Whether the mouse is near a point
+        // Luke Hinojosa: all of it
+        */
         bool mouseNear(ImVec2 at, float reach)
         {
             const ImVec2 mouse = ImGui::GetMousePos();
@@ -263,6 +343,11 @@ namespace tenth
             return dx * dx + dy * dy <= reach * reach;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a named point on a path
+        // Luke Hinojosa: all of it
+        */
         // A point on a path with its name on a tag up and to the right; true while the mouse is over either
         bool drawNode(ImDrawList* pList, ImVec2 at, ImU32 color, const std::string& name)
         {
@@ -279,6 +364,11 @@ namespace tenth
             return mouseOver(min, max) || mouseNear(at, PICK);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws an impact warning
+        // Luke Hinojosa: all of it
+        */
         // A red warning sign, where the path runs into the ground
         bool drawWarning(ImDrawList* pList, ImVec2 at)
         {
@@ -290,6 +380,11 @@ namespace tenth
             return mouseNear(at, s + 2.0f);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws the rocket's badge
+        // Luke Hinojosa: all of it
+        */
         // The rocket's badge: a small upright rocket on a blue tile
         void drawRocketBadge(ImDrawList* pList, ImVec2 at)
         {
@@ -302,6 +397,11 @@ namespace tenth
             pList->AddTriangleFilled(offset(at, 2.0f, 1.0f), offset(at, 5.0f, 6.0f), offset(at, 2.0f, 5.0f), TEXT_COLOR);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: What kind of body it is
+        // Luke Hinojosa: all of it
+        */
         // What a body is, for the menu: the star the rest go round, a planet round it, or a moon round a planet
         const char* kindOf(const SolarSystem& system, BodyId id)
         {
@@ -314,6 +414,12 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Sets up the map for a solar system
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     void MapView::init(const SolarSystem& system)
     {
         mDots.clear();
@@ -329,11 +435,21 @@ namespace tenth
         mCamera.maxDistance = MAX_DISTANCE;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where a body is on the map
+    // Luke Hinojosa: all of it
+    */
     Vec3d MapView::bodyPosition(const Flight& flight, BodyId id) const
     {
         return flight.pSystem->positionAt(id, flight.time);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where the map's focus is
+    // Luke Hinojosa: all of it
+    */
     Vec3d MapView::focusPosition(const Flight& flight, BodyId focus) const
     {
         if (focus == NO_BODY)
@@ -343,6 +459,11 @@ namespace tenth
         return bodyPosition(flight, focus);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Direction to the Sun from a body
+    // Luke Hinojosa: all of it
+    */
     Vec3d MapView::sunFrom(const Flight& flight, BodyId id) const
     {
         BodyId root = id;
@@ -354,16 +475,31 @@ namespace tenth
         return toward.lengthSquared() > 0.0 ? toward.normalized() : Vec3d{ 0.0, 1.0, 0.0 };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Closest the camera may zoom
+    // Luke Hinojosa: all of it
+    */
     double MapView::minimumDistance(const Flight& flight, BodyId focus) const
     {
         return focus == NO_BODY ? ROCKET_CLOSEST : flight.pSystem->body(focus).radius * BODY_CLOSEST;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Distance that frames a body
+    // Luke Hinojosa: all of it
+    */
     double MapView::framingDistance(const Flight& flight, BodyId focus) const
     {
         return focus == NO_BODY ? ROCKET_FRAMING : flight.pSystem->body(focus).radius * BODY_FRAMING;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Focuses the map on a body
+    // Luke Hinojosa: all of it
+    */
     void MapView::setFocus(const Flight& flight, BodyId focus)
     {
         if (focus == mFocus)
@@ -377,6 +513,11 @@ namespace tenth
         mDistanceTarget = (float)framingDistance(flight, focus);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Resets the map to the rocket
+    // Luke Hinojosa: all of it
+    */
     void MapView::reset(const Flight& flight)
     {
         const BodyInfo& reference = flight.pSystem->body(flight.reference);
@@ -399,6 +540,12 @@ namespace tenth
         mCamera.pitch = 0.5f;
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Handles the map's camera and focus
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     void MapView::update(Camera3D& camera, const Flight& flight, float dt)
     {
         const bool keyboardFree = ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard;
@@ -450,6 +597,12 @@ namespace tenth
         rlSetClipPlanes(std::max(1.0, nearest * 0.5), FAR_PLANE);
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Draws the bodies in the map
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     void MapView::draw(const Camera3D& camera, const Flight& flight, const PlanetSurface& earth, const SpaceSky& sky,
                        const BodyGlobes& globes) const
     {
@@ -508,6 +661,12 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Draws orbits, markers, and labels
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     void MapView::drawOverlay(const Camera3D& camera, const Flight& flight, BodyId& target)
     {
         const SolarSystem& system = *flight.pSystem;

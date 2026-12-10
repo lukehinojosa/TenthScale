@@ -9,10 +9,21 @@
 #include "shared/SceneNames.h"
 #include "solar/PlanetsScene.h"
 
+/*
+// Author(s): Luke Hinojosa
+// Purpose: Sets up the game with its window settings
+// Luke Hinojosa: all of it
+*/
 Game::Game(engine::GameConfig config) : engine::Game(std::move(config))
 {
 }
 
+/*
+// Author(s): Luke Hinojosa, Calvin Williams
+// Purpose: Adds every scene and starts on the main menu
+// Luke Hinojosa: the rest
+// Calvin Williams: passed the solar system to the planet sandbox
+*/
 void Game::onInit()
 {
     tenth::initRocketStorage();
@@ -25,6 +36,11 @@ void Game::onInit()
     scenes.switchTo(tenth::scenes::MENU);
 }
 
+/*
+// Author(s): Luke Hinojosa
+// Purpose: Steps back to the menu on Escape, or quits from the menu
+// Luke Hinojosa: all of it
+*/
 void Game::onUpdate(double /*frameDt*/, double /*alpha*/)
 {
 #ifndef __EMSCRIPTEN__

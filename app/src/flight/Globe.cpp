@@ -27,6 +27,11 @@ namespace tenth
         constexpr double GROUND_RING_GROWTH = 1.35;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Map coordinates for a point on a sphere
+    // Luke Hinojosa: all of it
+    */
     Vector2 mapSpot(const Vec3d& p)
     {
         const double latitude = std::asin(p.y / p.length());
@@ -34,6 +39,11 @@ namespace tenth
         return { (float)(0.5 + longitude / (2.0 * std::numbers::pi)), (float)(0.5 - latitude / std::numbers::pi) };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Makes a grey map from an image
+    // Luke Hinojosa: all of it
+    */
     GreyMap GreyMap::from(const Image& map)
     {
         Image grey = ImageCopy(map);
@@ -46,6 +56,11 @@ namespace tenth
         return result;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads a grey map pixel
+    // Luke Hinojosa: all of it
+    */
     double GreyMap::pixel(int x, int y) const
     {
         const int wx = ((x % width) + width) % width;
@@ -53,6 +68,11 @@ namespace tenth
         return pixels[(size_t)wy * width + wx] / 255.0;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads a grey map at a spot
+    // Luke Hinojosa: all of it
+    */
     double GreyMap::at(const Vector2& spot) const
     {
         const double fx = spot.x * width - 0.5;
@@ -66,6 +86,11 @@ namespace tenth
         return top * (1.0 - v) + bottom * v;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Makes a unit sphere mesh
+    // Luke Hinojosa: all of it
+    */
     Mesh makeGlobeMesh(int rings, int segments)
     {
         Mesh mesh{};
@@ -116,6 +141,11 @@ namespace tenth
         return mesh;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Makes a curved patch of ground
+    // Luke Hinojosa: all of it
+    */
     Mesh makeGroundPatch(const SurfaceFrame& site, double radius)
     {
         Mesh mesh{};
@@ -184,6 +214,11 @@ namespace tenth
         return mesh;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads a surface image or a fallback
+    // Luke Hinojosa: all of it
+    */
     Image loadSurfaceImage(const char* path, Color fallback)
     {
         Image image = FileExists(path) ? LoadImage(path) : Image{};
@@ -194,11 +229,21 @@ namespace tenth
         return image;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads a surface map as a texture
+    // Luke Hinojosa: all of it
+    */
     Texture2D loadSurfaceMap(const char* path, Color fallback, bool grey)
     {
         return surfaceTexture(loadSurfaceImage(path, fallback), grey);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads a surface image
+    // Luke Hinojosa: all of it
+    */
     Texture2D surfaceTexture(Image image, bool grey)
     {
 #ifdef __EMSCRIPTEN__
@@ -219,12 +264,23 @@ namespace tenth
         return texture;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: A placing matrix from axes and a position
+    // Luke Hinojosa: all of it
+    */
     Matrix placedMatrix(const Vec3d& x, const Vec3d& y, const Vec3d& z, Vector3 at)
     {
         return { (float)x.x, (float)y.x, (float)z.x, at.x, (float)x.y, (float)y.y, (float)z.y, at.y,
                  (float)x.z, (float)y.z, (float)z.z, at.z, 0.0f, 0.0f, 0.0f, 1.0f };
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Loads every body's globe and maps
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     void BodyGlobes::init(const SolarSystem& system)
     {
         mSphere = makeGlobeMesh(SPHERE_RINGS, SPHERE_SEGMENTS);
@@ -257,6 +313,11 @@ namespace tenth
         mReady = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the globes
+    // Luke Hinojosa: all of it
+    */
     void BodyGlobes::unload()
     {
         if (!mReady)
@@ -283,11 +344,21 @@ namespace tenth
         mReady = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a body is drawn by the planet shader
+    // Luke Hinojosa: all of it
+    */
     bool BodyGlobes::usesPlanet(BodyId id) const
     {
         return id >= 0 && id < (BodyId)mMaps.size() && !mMaps[(size_t)id].loaded;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Binds a body's map and lights
+    // Luke Hinojosa: all of it
+    */
     void BodyGlobes::useMap(BodyId id, Vector3 sun, Vector3 fill) const
     {
         const float glow = mMaps[(size_t)id].star ? 1.0f : 0.0f;
@@ -297,6 +368,11 @@ namespace tenth
         mMaterial.maps[MATERIAL_MAP_ALBEDO].texture = mMaps[(size_t)id].texture; // the one material is shared by every body
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a body's globe
+    // Luke Hinojosa: all of it
+    */
     void BodyGlobes::drawGlobe(BodyId id, const Matrix& placed, Vector3 sun, Vector3 fill) const
     {
         if (!mReady || usesPlanet(id))
@@ -309,6 +385,11 @@ namespace tenth
         DrawMesh(mSphere, mMaterial, placed);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves a body's ground patch under the camera
+    // Luke Hinojosa: all of it
+    */
     void BodyGlobes::placeGround(BodyId id, const Vec3d& position, double radius, double slack)
     {
         if (!mReady || usesPlanet(id))
@@ -328,6 +409,11 @@ namespace tenth
         mGroundBody = id;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a body's ground patch
+    // Luke Hinojosa: all of it
+    */
     void BodyGlobes::drawGround(const Matrix& placed, Vector3 sun, Vector3 fill) const
     {
         if (!mReady || mGroundBody == NO_BODY)

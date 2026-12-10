@@ -33,6 +33,11 @@ namespace tenth
         constexpr double GLOW_FLOORS = 30.0; // only the lower floors' windows reach the street
         constexpr double GLOW_PER_WINDOW = 1.0 / 4000.0;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes the unit box every building shares
+        // Luke Hinojosa: all of it
+        */
         // A box a unit wide, deep, and tall standing on its middle, with a foot below the ground the shader sinks a
         // few metres so no gap shows where the ground's facets dip
         Mesh boxShape()
@@ -65,6 +70,11 @@ namespace tenth
             return uploadShape(positions, normals, colors, indices);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Adds one building's placing to the list
+        // Luke Hinojosa: all of it
+        */
         void appendBuilding(std::vector<float>& to, const Building& building)
         {
             const Vec3d level = (Vec3d{ 1.0, 0.0, 0.0 } - building.up * building.up.x).normalized();
@@ -75,6 +85,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads where cities are from the night lights map
+    // Luke Hinojosa: all of it
+    */
     CityMap nightMapCities(const Image& map)
     {
         auto fine = std::make_shared<GreyMap>(GreyMap::from(map));
@@ -110,6 +125,11 @@ namespace tenth
         };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: How likely a building is at a spot
+    // Luke Hinojosa: all of it
+    */
     double buildingChance(const Builtness& here, const Vec3d& onBody)
     {
         const double parks = scatter::valueNoise(onBody / PARK_SIZE, 21);
@@ -117,6 +137,11 @@ namespace tenth
         return 0.9 * scatter::smoothstep(0.3, 0.6, town) * scatter::smoothstep(0.25, 0.4, parks);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Places buildings round a site
+    // Luke Hinojosa: all of it
+    */
     std::vector<Building> plantCity(const SurfaceFrame& site, double radius, double reach, double clear, const CityMap& cities,
                                     const Growable& buildable)
     {
@@ -150,6 +175,11 @@ namespace tenth
         return buildings;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Makes the window light map round the buildings
+    // Luke Hinojosa: all of it
+    */
     std::vector<float> windowGlow(const std::vector<Building>& buildings, double reach, int size)
     {
         std::vector<float> sum((size_t)size * size, 0.0f);
@@ -194,6 +224,11 @@ namespace tenth
         return sum;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the city shader and box
+    // Luke Hinojosa: all of it
+    */
     void City::init()
     {
         const std::string fragment = std::string(shaders::ATMOSPHERE_FRAG) + shaders::NIGHTLIGHTS_FRAG + shaders::BUILDINGS_FRAG;
@@ -203,6 +238,11 @@ namespace tenth
         mReady = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the city's GPU resources
+    // Luke Hinojosa: all of it
+    */
     void City::unload()
     {
         if (!mReady)
@@ -219,6 +259,11 @@ namespace tenth
         mReady = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads the buildings and their window light
+    // Luke Hinojosa: all of it
+    */
     void City::plant(const std::vector<Building>& buildings, double reach)
     {
         if (!mReady)
@@ -259,6 +304,11 @@ namespace tenth
         mGlowReach = reach;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws every building
+    // Luke Hinojosa: all of it
+    */
     void City::draw(const Matrix& placed) const
     {
         if (!mReady || count() == 0)

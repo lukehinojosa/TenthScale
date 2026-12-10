@@ -20,11 +20,21 @@ namespace tenth
         constexpr const char* ROCKET_FOLDER = "rockets";
         constexpr const char* ROCKET_EXTENSION = ".rocket";
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Path of a saved rocket file
+        // Luke Hinojosa: all of it
+        */
         std::filesystem::path rocketPath(const std::string& name)
         {
             return std::filesystem::path(ROCKET_FOLDER) / (cleanRocketName(name) + ROCKET_EXTENSION);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Syncs saved rockets with browser storage
+        // Luke Hinojosa: all of it
+        */
         // Copies browser storage into the rockets folder, or the folder back out to storage
         void syncBrowserStorage(bool load)
         {
@@ -36,6 +46,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Writes a design as text
+    // Luke Hinojosa: all of it
+    */
     std::string writeDesign(const RocketDesign& design)
     {
         std::ostringstream out;
@@ -64,6 +79,11 @@ namespace tenth
         return out.str();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads a design from text
+    // Luke Hinojosa: all of it
+    */
     std::optional<RocketDesign> readDesign(const std::string& text, const PartCatalog& catalog)
     {
         std::istringstream in(text);
@@ -136,6 +156,11 @@ namespace tenth
         return design;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Builds the starting rocket
+    // Luke Hinojosa: all of it
+    */
     RocketDesign defaultRocket(const PartCatalog& catalog)
     {
         RocketDesign design;
@@ -182,6 +207,11 @@ namespace tenth
         return design;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Cleans a rocket name for a file name
+    // Luke Hinojosa: all of it
+    */
     std::string cleanRocketName(const std::string& name)
     {
         std::string clean;
@@ -198,6 +228,11 @@ namespace tenth
         return first == std::string::npos ? std::string() : clean.substr(first, last - first + 1);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets up the rockets folder
+    // Luke Hinojosa: all of it
+    */
     void initRocketStorage()
     {
 #ifdef __EMSCRIPTEN__
@@ -209,6 +244,11 @@ namespace tenth
 #endif
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Lists the saved rockets
+    // Luke Hinojosa: all of it
+    */
     std::vector<std::string> savedRocketNames()
     {
         std::vector<std::string> names;
@@ -224,6 +264,11 @@ namespace tenth
         return names;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Saves a rocket to a file
+    // Luke Hinojosa: all of it
+    */
     bool saveRocket(const std::string& name, const RocketDesign& design)
     {
         if (cleanRocketName(name).empty())
@@ -243,6 +288,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads a rocket from a file
+    // Luke Hinojosa: all of it
+    */
     std::optional<RocketDesign> loadRocket(const std::string& name, const PartCatalog& catalog)
     {
         std::ifstream file(rocketPath(name));

@@ -9,12 +9,22 @@
 
 namespace tenth
 {
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the part shader
+    // Luke Hinojosa: all of it
+    */
     bool PartShader::init()
     {
         mShader = engine::loadPortableShader(shaders::ROCKET_VERT, shaders::ROCKET_FRAG);
         return mShader.id != rlGetShaderIdDefault();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the part shader
+    // Luke Hinojosa: all of it
+    */
     void PartShader::unload()
     {
         if (mShader.id != 0 && mShader.id != rlGetShaderIdDefault())
@@ -24,6 +34,11 @@ namespace tenth
         mShader = {};
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Starts drawing parts with lights
+    // Luke Hinojosa: all of it
+    */
     void PartShader::begin(const engine::Lighting& lighting, const Camera3D& camera, const Surroundings& surroundings)
     {
         rlDrawRenderBatchActive();
@@ -34,6 +49,11 @@ namespace tenth
         SetShaderValue(mShader, GetShaderLocation(mShader, "groundColor"), &surroundings.ground, SHADER_UNIFORM_VEC3);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finishes drawing parts
+    // Luke Hinojosa: all of it
+    */
     void PartShader::end()
     {
         EndShaderMode();

@@ -48,6 +48,11 @@ namespace tenth
             std::vector<unsigned char> colors;
             std::vector<unsigned short> indices;
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: Turns rings into a tree shape
+            // Luke Hinojosa: all of it
+            */
             void lathe(const std::vector<Ring>& rings, int sides, Color color)
             {
                 const int first = (int)positions.size() / 3;
@@ -89,12 +94,22 @@ namespace tenth
                 }
             }
 
+            /*
+            // Author(s): Luke Hinojosa
+            // Purpose: Uploads the built tree shape
+            // Luke Hinojosa: all of it
+            */
             Mesh upload() const
             {
                 return uploadShape(positions, normals, colors, indices);
             }
         };
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes the pine tree shape
+        // Luke Hinojosa: all of it
+        */
         Mesh pineShape()
         {
             ShapeBuilder shape;
@@ -104,6 +119,11 @@ namespace tenth
             return shape.upload();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes the leafy tree shape
+        // Luke Hinojosa: all of it
+        */
         Mesh leafyShape()
         {
             ShapeBuilder shape;
@@ -113,6 +133,11 @@ namespace tenth
             return shape.upload();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Adds one tree's placing to the list
+        // Luke Hinojosa: all of it
+        */
         // One tree's placing, with its shade as the spare number
         void appendTree(std::vector<float>& to, const Tree& tree)
         {
@@ -125,6 +150,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Places trees round a site
+    // Luke Hinojosa: all of it
+    */
     std::vector<Tree> plantForest(const SurfaceFrame& site, double radius, double reach, double clear, const Growable& growable)
     {
         std::vector<Tree> trees;
@@ -151,6 +181,11 @@ namespace tenth
         return trees;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads wetness from the water map
+    // Luke Hinojosa: all of it
+    */
     Wetness waterMapWetness(const Image& map)
     {
         auto grey = std::make_shared<GreyMap>(GreyMap::from(map));
@@ -171,6 +206,11 @@ namespace tenth
         };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Reads wetness from the water map's levels
+    // Luke Hinojosa: all of it
+    */
     Wetness waterMapLevel(const Image& map)
     {
         auto grey = std::make_shared<GreyMap>(GreyMap::from(map));
@@ -180,6 +220,11 @@ namespace tenth
         };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the forest shader and tree shapes
+    // Luke Hinojosa: all of it
+    */
     void Forest::init()
     {
         const std::string fragment = std::string(shaders::ATMOSPHERE_FRAG) + shaders::NIGHTLIGHTS_FRAG + shaders::TREES_FRAG;
@@ -190,6 +235,11 @@ namespace tenth
         mReady = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the forest's GPU resources
+    // Luke Hinojosa: all of it
+    */
     void Forest::unload()
     {
         if (!mReady)
@@ -202,6 +252,11 @@ namespace tenth
         mReady = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads the trees' placings
+    // Luke Hinojosa: all of it
+    */
     void Forest::plant(const std::vector<Tree>& trees)
     {
         if (!mReady)
@@ -221,6 +276,11 @@ namespace tenth
         mLeafy.fill(mInstanceLocation, leafy);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws every tree
+    // Luke Hinojosa: all of it
+    */
     void Forest::draw(const Matrix& placed) const
     {
         if (!mReady || count() == 0)

@@ -17,16 +17,31 @@ namespace tenth
     {
         constexpr int WEB_PANORAMA_WIDTH = 4096;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Sets a vector uniform
+        // Luke Hinojosa: all of it
+        */
         void setVector(Shader shader, const char* name, Vector3 value)
         {
             SetShaderValue(shader, GetShaderLocation(shader, name), &value, SHADER_UNIFORM_VEC3);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts to a raylib vector
+        // Luke Hinojosa: all of it
+        */
         Vector3 toVector(const Vec3d& v)
         {
             return { (float)v.x, (float)v.y, (float)v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Loads a cube shader
+        // Luke Hinojosa: all of it
+        */
         Shader loadCubeShader(const std::string& fragment)
         {
             Shader shader = engine::loadPortableShader(shaders::SKY_VERT, fragment.c_str());
@@ -36,6 +51,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the sky's shaders and textures
+    // Luke Hinojosa: all of it
+    */
     void SpaceSky::init()
     {
         const char* path = "assets/textures/eso0932a.jpg";
@@ -61,6 +81,11 @@ namespace tenth
         mReady = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the sky
+    // Luke Hinojosa: all of it
+    */
     void SpaceSky::unload()
     {
         if (!mReady)
@@ -74,12 +99,22 @@ namespace tenth
         mReady = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the stars and air
+    // Luke Hinojosa: all of it
+    */
     void SpaceSky::draw(const View& view) const
     {
         drawStars(view);
         drawAir(view);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the Milky Way
+    // Luke Hinojosa: all of it
+    */
     // Seen from inside the cube, so its faces are back faces; nothing writes depth, so the scene draws over it
     void SpaceSky::drawStars(const View& view) const
     {
@@ -99,6 +134,11 @@ namespace tenth
         rlEnableBackfaceCulling();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the air glow
+    // Luke Hinojosa: all of it
+    */
     void SpaceSky::drawAir(const View& view) const
     {
         if (!mReady)

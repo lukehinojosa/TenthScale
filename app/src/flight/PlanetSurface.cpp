@@ -39,6 +39,11 @@ namespace tenth
         constexpr int GLOW_UNIT = 1; // the trees and buildings use no textures of their own
         constexpr double TREES_IN_TOWN = 0.3; // the most likely a lot is to be built on where a tree still grows
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Loads the planet shader
+        // Luke Hinojosa: all of it
+        */
         Shader loadShader()
         {
             const std::string fragment = std::string(shaders::ATMOSPHERE_FRAG) + shaders::NIGHTLIGHTS_FRAG + shaders::NOISE_FRAG + shaders::PLANET_FRAG;
@@ -51,22 +56,42 @@ namespace tenth
             return shader;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Sets a vector uniform
+        // Luke Hinojosa: all of it
+        */
         void setVector(Shader shader, const char* name, Vector3 value)
         {
             SetShaderValue(shader, GetShaderLocation(shader, name), &value, SHADER_UNIFORM_VEC3);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts to a raylib vector
+        // Luke Hinojosa: all of it
+        */
         Vector3 toVector(const Vec3d& v)
         {
             return { (float)v.x, (float)v.y, (float)v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts a colour to a vector
+        // Luke Hinojosa: all of it
+        */
         Vector3 toVector(Color color)
         {
             return { color.r / 255.0f, color.g / 255.0f, color.b / 255.0f };
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads Earth's maps, shader, trees, and city
+    // Luke Hinojosa: all of it
+    */
     void PlanetSurface::init(const SurfaceFrame& pad, double radius, double atmosphereHeight, Color localGround)
     {
         mPad = pad;
@@ -102,6 +127,11 @@ namespace tenth
         follow(pad.origin, 0.0);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves the ground patch and replants nearby
+    // Luke Hinojosa: all of it
+    */
     void PlanetSurface::follow(const Vec3d& position, double slack)
     {
         if (!mReady)
@@ -147,6 +177,11 @@ namespace tenth
         mForestPlanted = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees Earth's resources
+    // Luke Hinojosa: all of it
+    */
     void PlanetSurface::unload()
     {
         if (!mReady)
@@ -161,6 +196,11 @@ namespace tenth
         mReady = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws Earth, its ground, trees, and city
+    // Luke Hinojosa: all of it
+    */
     void PlanetSurface::draw(const View& view) const
     {
         if (!mReady)

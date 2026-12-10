@@ -8,6 +8,11 @@
 
 namespace tenth
 {
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Orbits, zooms, and moves the camera
+    // Luke Hinojosa: all of it
+    */
     void OrbitCamera::update(Camera3D& camera, float dt)
     {
         const bool hasImGui = ImGui::GetCurrentContext() != nullptr;
@@ -81,6 +86,11 @@ namespace tenth
         apply(camera);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Places the camera
+    // Luke Hinojosa: all of it
+    */
     void OrbitCamera::apply(Camera3D& camera) const
     {
         const float flat = distance * std::cos(pitch);

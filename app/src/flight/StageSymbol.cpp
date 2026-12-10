@@ -4,6 +4,11 @@
 
 namespace tenth
 {
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a part's staging symbol
+    // Luke Hinojosa: all of it
+    */
     void drawStageSymbol(ImDrawList* pList, ImVec2 min, float size, const PartDefinition& definition, ImU32 color)
     {
         auto at = [min, size](float x, float y)

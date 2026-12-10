@@ -9,6 +9,11 @@ namespace tenth
 {
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes a video plane texture
+        // Luke Hinojosa: all of it
+        */
         Texture2D makePlane(int width, int height)
         {
             Image blank = GenImageColor(width, height, BLACK);
@@ -21,6 +26,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Opens a video
+    // Luke Hinojosa: all of it
+    */
     bool VideoLoop::load(const char* path)
     {
         unload();
@@ -56,6 +66,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the video
+    // Luke Hinojosa: all of it
+    */
     void VideoLoop::unload()
     {
         if (mpVideo == nullptr)
@@ -75,6 +90,11 @@ namespace tenth
         mRed = {};
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves the clip on
+    // Luke Hinojosa: all of it
+    */
     void VideoLoop::update(double dt)
     {
         if (mpVideo == nullptr)
@@ -90,6 +110,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads the next frame
+    // Luke Hinojosa: all of it
+    */
     void VideoLoop::showNextFrame()
     {
         plm_frame_t* pFrame = plm_decode_video(mpVideo);
@@ -107,6 +132,11 @@ namespace tenth
         UpdateTexture(mRed, pFrame->cr.data);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the frame into corners
+    // Luke Hinojosa: all of it
+    */
     void VideoLoop::draw(const Vector2 (&corners)[4], Rectangle area, const Shader& shader) const
     {
         if (mpVideo == nullptr || area.width <= 0.0f || area.height <= 0.0f)

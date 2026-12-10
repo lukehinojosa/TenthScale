@@ -12,6 +12,11 @@ namespace tenth
         constexpr double CIRCULAR = 1e-9; // below this eccentricity there's no point on the orbit to time toward
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Orbit shape from position and velocity
+    // Luke Hinojosa: all of it
+    */
     OrbitInfo orbitFrom(const Vec3d& position, const Vec3d& velocity, double mu, const Vec3d& north)
     {
         OrbitInfo orbit;

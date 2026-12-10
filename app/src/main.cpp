@@ -4,6 +4,11 @@
 
 #include "Game.h"
 
+/*
+// Author(s): Luke Hinojosa
+// Purpose: Loads settings and runs the game
+// Luke Hinojosa: all of it
+*/
 int main()
 {
     // Window and timing settings come from config/game.yaml; missing keys keep these defaults

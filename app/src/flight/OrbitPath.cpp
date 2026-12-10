@@ -16,6 +16,11 @@ namespace tenth
         constexpr int SOLVE_STEPS = 50;
         constexpr double SOLVED = 1e-13;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Time share of an ellipse to an angle
+        // Luke Hinojosa: all of it
+        */
         // How far round an ellipse as a share of its lap's time, counting whole laps so later passes come out later
         double ellipseMean(double angle, double e)
         {
@@ -25,6 +30,11 @@ namespace tenth
             return E - e * std::sin(E) + laps * TWO_PI;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Time share of an open curve to an angle
+        // Luke Hinojosa: all of it
+        */
         // The same for an open curve, which has no laps
         double hyperbolaMean(double angle, double e)
         {
@@ -32,6 +42,11 @@ namespace tenth
             return e * std::sinh(F) - F;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Time measure of a parabola to an angle
+        // Luke Hinojosa: all of it
+        */
         // Tangent of half the angle, as a parabola measures time
         double parabolaMean(double angle)
         {
@@ -40,21 +55,41 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Distance from the focus at an angle
+    // Luke Hinojosa: all of it
+    */
     double Conic::radiusAt(double angle) const
     {
         return semiLatus / (1.0 + eccentricity * std::cos(angle));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Position at an angle round the curve
+    // Luke Hinojosa: all of it
+    */
     Vec3d Conic::positionAt(double angle) const
     {
         return (towardPeriapsis * std::cos(angle) + along * std::sin(angle)) * radiusAt(angle);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Velocity at an angle round the curve
+    // Luke Hinojosa: all of it
+    */
     Vec3d Conic::velocityAt(double angle) const
     {
         return (towardPeriapsis * -std::sin(angle) + along * (eccentricity + std::cos(angle))) * std::sqrt(mu / semiLatus);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Time until reaching an angle
+    // Luke Hinojosa: all of it
+    */
     double Conic::timeUntil(double angle) const
     {
         const double e = eccentricity;
@@ -71,6 +106,11 @@ namespace tenth
         return (hyperbolaMean(angle, e) - hyperbolaMean(angleNow, e)) / std::sqrt(mu / (span * span * span));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Angle reached after some time
+    // Luke Hinojosa: all of it
+    */
     // Solves Kepler's equation by Newton's method, or the parabola's cubic directly
     double Conic::angleAfter(double seconds) const
     {
@@ -114,6 +154,11 @@ namespace tenth
         return 2.0 * std::atan(std::sqrt((e + 1.0) / (e - 1.0)) * std::tanh(F * 0.5));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Makes a conic from position and velocity
+    // Luke Hinojosa: all of it
+    */
     bool conicFrom(const Vec3d& position, const Vec3d& velocity, double mu, Conic& conic)
     {
         const double r = position.length();
@@ -135,6 +180,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves along a conic by some time
+    // Luke Hinojosa: all of it
+    */
     bool propagate(const Vec3d& position, const Vec3d& velocity, double mu, double dt, Vec3d& newPosition, Vec3d& newVelocity)
     {
         Conic conic;
@@ -148,6 +198,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Predicts the path ahead across bodies
+    // Luke Hinojosa: all of it
+    */
     PredictedPath predictPath(const Vec3d& position, const Vec3d& velocity, double mu, double surfaceRadius, double sphereOfInfluence,
                               int segments)
     {

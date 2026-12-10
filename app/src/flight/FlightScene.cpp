@@ -135,16 +135,31 @@ namespace tenth
         constexpr double FAR_PLANE = 1.0e13; // past the Sun, so every body fits in the view
         constexpr double GROUND_SLACK = 1000.0; // metres the rocket moves before the ground patch under it is rebuilt
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Moves an ImGui point by an offset
+        // Luke Hinojosa: all of it
+        */
         ImVec2 offset(ImVec2 a, float x, float y)
         {
             return { a.x + x, a.y + y };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws HUD text
+        // Luke Hinojosa: all of it
+        */
         void text(ImDrawList* pList, ImVec2 at, float size, ImU32 color, const char* value)
         {
             pList->AddText(ImGui::GetFont(), size, at, color, value);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws HUD text right aligned
+        // Luke Hinojosa: all of it
+        */
         // Text whose right edge sits at x
         void textRight(ImDrawList* pList, float x, float y, float size, ImU32 color, const char* value)
         {
@@ -152,6 +167,11 @@ namespace tenth
             text(pList, { x - width, y }, size, color, value);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a boxed reading beside the instruments
+        // Luke Hinojosa: all of it
+        */
         // A labelled number boxed at the side of the instruments, like the speed and altitude. Given a share of the
         // atmosphere climbed through, a gauge of its four layers runs up the box's right edge with a red mark at it.
         void sideBox(ImDrawList* pList, ImVec2 centre, ImU32 accent, const char* label, const char* value, const char* unit, float air = -1.0f)
@@ -181,6 +201,11 @@ namespace tenth
             pList->AddLine({ left - 3.0f, mark }, { left + 8.0f, mark }, HUD_RED, 2.5f);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a fuel gauge
+        // Luke Hinojosa: all of it
+        */
         // A fuel gauge: green fill for what's left, with the tonnes written over it
         void fuelBar(ImDrawList* pList, ImVec2 min, ImVec2 size, double left, double capacity)
         {
@@ -203,6 +228,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws HUD text centred
+        // Luke Hinojosa: all of it
+        */
         // Text centred on a point
         void textCentred(ImDrawList* pList, ImVec2 at, float size, ImU32 color, const char* value)
         {
@@ -210,6 +240,11 @@ namespace tenth
             text(pList, { at.x - extent.x * 0.5f, at.y - extent.y * 0.5f }, size, color, value);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Picks a round step for a tape
+        // Luke Hinojosa: all of it
+        */
         // A round number to step a tape by, so about three marks show either side of the middle
         double tapeStep(double value)
         {
@@ -227,6 +262,11 @@ namespace tenth
 
         // Marks round part of the navball's ring sliding past its fixed middle as the value changes, larger values
         // lying toward the end a positive sweep runs to. Major marks are labelled; nothing below lowest is shown.
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a curved tape of marks and numbers
+        // Luke Hinojosa: all of it
+        */
         template <typename Label>
         void drawTape(ImDrawList* pList, ImVec2 centre, float radius, float middle, float sweep, double value, double step, int minors,
                       double lowest, Label label)
@@ -255,6 +295,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a clock time
+        // Luke Hinojosa: all of it
+        */
         // Hours, minutes, and seconds, as in 00:04:35
         std::string clockText(double seconds)
         {
@@ -264,6 +309,11 @@ namespace tenth
             return value;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a HUD panel
+        // Luke Hinojosa: all of it
+        */
         // A dark panel with an edge, the backing for every part of the HUD
         void panel(ImDrawList* pList, ImVec2 min, ImVec2 max, ImU32 edge)
         {
@@ -271,12 +321,22 @@ namespace tenth
             pList->AddRect(min, max, edge, 6.0f, 0, 1.5f);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a panel's caption
+        // Luke Hinojosa: all of it
+        */
         // A small name sitting along a panel's bottom edge
         void caption(ImDrawList* pList, ImVec2 min, ImVec2 max, const char* label)
         {
             textCentred(pList, { (min.x + max.x) * 0.5f, max.y - 7.0f }, 11.0f, HUD_CYAN, label);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a height with its unit
+        // Luke Hinojosa: all of it
+        */
         // A height above the surface in kilometres, or metres while it's low
         void writeHeight(char* value, size_t size, double height, const char*& unit)
         {
@@ -292,6 +352,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Colour of the navball at a direction
+        // Luke Hinojosa: all of it
+        */
         // The navball's colour for a direction this far above the horizon, darkened toward the ball's edge
         ImU32 navballColor(double elevation, double facing)
         {
@@ -304,12 +369,22 @@ namespace tenth
             return IM_COL32(mix(NAVBALL_GROUND.x, NAVBALL_SKY.x), mix(NAVBALL_GROUND.y, NAVBALL_SKY.y), mix(NAVBALL_GROUND.z, NAVBALL_SKY.z), 255);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Where the navball sits on screen
+        // Luke Hinojosa: all of it
+        */
         // The navball's middle, bottom left above the orbit strip
         ImVec2 navballCentre()
         {
             return { HUD_MARGIN + ARC_RADIUS + ARC_WIDTH, (float)GetScreenHeight() - HUD_MARGIN - ORBIT_STRIP_SIZE.y - 8.0f - ARC_RADIUS * 0.85f };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Where the clock sits on screen
+        // Luke Hinojosa: all of it
+        */
         // The clock's top left: centred along the bottom, unless that would run it into the SAS control tab on a narrow
         // window
         ImVec2 clockCorner()
@@ -318,6 +393,11 @@ namespace tenth
             return { std::max(((float)GetScreenWidth() - CLOCK_SIZE.x) * 0.5f, clear), (float)GetScreenHeight() - CLOCK_SIZE.y - HUD_MARGIN };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Colour of a SAS mode's marker
+        // Luke Hinojosa: all of it
+        */
         ImU32 markerColor(SasMode mode)
         {
             switch (mode)
@@ -339,6 +419,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Name of a SAS mode
+        // Luke Hinojosa: all of it
+        */
         const char* modeName(SasMode mode)
         {
             switch (mode)
@@ -367,6 +452,11 @@ namespace tenth
             return "";
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws a SAS mode's symbol
+        // Luke Hinojosa: all of it
+        */
         // Each mode's symbol, size across from its middle: the orbit and target directions as they show on the navball,
         // and a padlock for Stability
         void drawMarker(ImDrawList* pList, SasMode mode, ImVec2 at, float size, ImU32 color)
@@ -469,6 +559,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws the SAS dial's rocket pointer
+        // Luke Hinojosa: all of it
+        */
         // A rocket seen from the side, nose toward angle, for the SAS dial's middle
         void drawPointer(ImDrawList* pList, ImVec2 centre, float angle, float length, ImU32 body, ImU32 trim)
         {
@@ -489,6 +584,11 @@ namespace tenth
             pList->AddLine(at(0.3f, 0.1f), at(0.3f, -0.1f), trim, 1.5f);
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a number with commas
+        // Luke Hinojosa: all of it
+        */
         // Thousands split with commas, as in 5,724
         std::string grouped(double value)
         {
@@ -500,6 +600,11 @@ namespace tenth
             return digits;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Formats a signed number with commas
+        // Luke Hinojosa: all of it
+        */
         // The same, keeping a minus sign
         std::string signedGrouped(double value)
         {
@@ -507,6 +612,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets up the flight scene
+    // Luke Hinojosa: all of it
+    */
     FlightScene::FlightScene(const RocketDesign& design, const SolarSystem& solarSystem)
         : mDesign(design), mSolarSystem(solarSystem)
     {
@@ -515,6 +625,11 @@ namespace tenth
         mOrbit.maxDistance = 3000.0f;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the sky, planet, globes, and lighting
+    // Luke Hinojosa: all of it
+    */
     // The sky and the planet need the window's graphics context, so they're made on first entry
     void FlightScene::onLoad()
     {
@@ -530,6 +645,11 @@ namespace tenth
         mParts.init();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the flight scene's resources
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::onUnload()
     {
         mSky.unload();
@@ -539,6 +659,11 @@ namespace tenth
         mParts.unload();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Rolls the rocket out onto the pad
+    // Luke Hinojosa: all of it
+    */
     // The rocket rolls out as built and stands on top of pad 39A with its tanks full
     void FlightScene::onEnter()
     {
@@ -587,11 +712,21 @@ namespace tenth
         onUpdate(0.0, 0.0);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Clears the flight on leaving
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::onExit()
     {
         rlSetClipPlanes(mPreviousNear, mPreviousFar);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Runs physics steps at the warp rate
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::onFixedUpdate(double dt)
     {
         // The clamps hold it on the pad until launch
@@ -622,6 +757,11 @@ namespace tenth
             dt * WARP_BUDGET);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Steps the rocket and the pieces it dropped
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::stepPhysics(double dt)
     {
         // After a crash the wreckage is gone, but the smoke and any falling pieces carry on
@@ -667,6 +807,11 @@ namespace tenth
         mTime += dt;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Coasts the rocket along its orbit
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::coastOnRails(double seconds)
     {
         mDebris.clear();
@@ -686,6 +831,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether the rocket can warp on rails
+    // Luke Hinojosa: all of it
+    */
     bool FlightScene::canCoastOnRails() const
     {
         const double height = mRocket.position().length() - mSolarSystem.body(mRocket.reference()).radius;
@@ -694,11 +844,21 @@ namespace tenth
         return !mRocket.onGround() && !burning && !steering && height > railsFloor();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Lowest height rails warp may pass
+    // Luke Hinojosa: all of it
+    */
     double FlightScene::railsFloor() const
     {
         return std::max(RAILS_FLOOR, mSolarSystem.body(mRocket.reference()).atmosphereHeight);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Gathers pieces split off the rocket
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::collectDropped()
     {
         for (const Separation& separation : mRocket.takeSeparations())
@@ -725,6 +885,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Starts the sparks and smoke of a separation
+    // Luke Hinojosa: all of it
+    */
     // A ring of sparks and smoke thrown out sideways from the joint, around a quick flash
     void FlightScene::burst(const Separation& separation)
     {
@@ -783,6 +948,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves the sparks and smoke
+    // Luke Hinojosa: all of it
+    */
     // Puffs fall with the pieces they came off, so the smoke stays where the split happened
     void FlightScene::updateEffects(double dt)
     {
@@ -804,6 +974,11 @@ namespace tenth
                       });
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the sparks and smoke
+    // Luke Hinojosa: all of it
+    */
     // Drawn see-through and without writing depth, so overlapping puffs blend instead of cutting into each other
     void FlightScene::drawEffects() const
     {
@@ -823,6 +998,11 @@ namespace tenth
         rlEnableDepthMask();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Steps the dropped pieces and removes far ones
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::updateDebris(double dt)
     {
         for (Debris& debris : mDebris)
@@ -846,6 +1026,11 @@ namespace tenth
                       });
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Blows up the rocket
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::crash()
     {
         mCrashed = true;
@@ -862,6 +1047,11 @@ namespace tenth
         mRocket.place(around, mRocket.position(), surfaceVelocity(mSolarSystem, around, mTime, mRocket.position()), bodySpin(mSolarSystem, around, mTime));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Starts an explosion's fire and smoke
+    // Luke Hinojosa: all of it
+    */
     // A flash, then rolling fireballs that rise and fade into a column of dark smoke, with burning bits thrown wide
     void FlightScene::explode(const Vec3d& site, double size)
     {
@@ -936,6 +1126,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Handles input and the camera each frame
+    // Luke Hinojosa: all of it
+    */
     // The camera circles the middle of the rocket and never dips below the ground under it
     void FlightScene::onUpdate(double frameDt, double /*alpha*/)
     {
@@ -1076,6 +1271,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Fires the next stage
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::stage()
     {
         mLaunched = true;
@@ -1083,11 +1283,21 @@ namespace tenth
         collectDropped();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Direction to the Sun in the scene
+    // Luke Hinojosa: all of it
+    */
     Vector3 FlightScene::sunDirection() const
     {
         return sunFrom(mRocket.reference());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Direction to the Sun from a body
+    // Luke Hinojosa: all of it
+    */
     Vector3 FlightScene::sunFrom(BodyId id) const
     {
         BodyId star = id;
@@ -1103,12 +1313,22 @@ namespace tenth
         return toRaylib(mPad.rotate(toward.normalized()));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Direction and strength of a body's fill light
+    // Luke Hinojosa: all of it
+    */
     Vector3 FlightScene::fillFrom(BodyId id) const
     {
         const FillLight fill = fillLight(mSolarSystem, id, mTime);
         return toRaylib(mPad.rotate(fill.direction * fill.strength));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: The rocket's placing in the scene
+    // Luke Hinojosa: all of it
+    */
     Matrix FlightScene::rocketFacing(const Rocket& rocket) const
     {
         const Vector3 x = toRaylib(mPad.rotate(rocket.toWorld({ 1.0, 0.0, 0.0 })));
@@ -1118,6 +1338,11 @@ namespace tenth
         return { x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z, 0.0f, 0.0f, 0.0f, 1.0f };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Lights from the burning engines
+    // Luke Hinojosa: all of it
+    */
     std::vector<engine::PointLight> FlightScene::flameLights() const
     {
         const Vehicle& vehicle = mRocket.vehicle();
@@ -1154,6 +1379,11 @@ namespace tenth
         return { light };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the Sun, sky, and engine lights for the frame
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::lightScene()
     {
         const BodyId reference = mRocket.reference();
@@ -1196,6 +1426,11 @@ namespace tenth
         mSurroundings.ground = Vector3Scale(Vector3Multiply(groundTint, sunColor), groundLight);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Switches between the flight view and the map
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::toggleMap()
     {
         mMapOpen = !mMapOpen;
@@ -1210,6 +1445,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: The flight state the map needs
+    // Luke Hinojosa: all of it
+    */
     MapView::Flight FlightScene::mapFlight() const
     {
         MapView::Flight flight;
@@ -1225,6 +1465,11 @@ namespace tenth
         return flight;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Updates the target's direction for SAS
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::updateTarget()
     {
         if (mTarget == mRocket.reference())
@@ -1243,11 +1488,21 @@ namespace tenth
         mRocket.setTarget(target - mRocket.position());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns a position into scene coordinates
+    // Luke Hinojosa: all of it
+    */
     Vector3 FlightScene::toScene(const Vec3d& position) const
     {
         return toRaylib(mPad.rotate(position - mRocket.position()));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Camera height above the ground
+    // Luke Hinojosa: all of it
+    */
     double FlightScene::cameraHeight() const
     {
         const Vector3 camera = getCamera().position;
@@ -1255,6 +1510,12 @@ namespace tenth
         return at.length() - mSolarSystem.body(mRocket.reference()).radius;
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Draws the sky, planets, and moons
+    // Luke Hinojosa: the rest
+    // Calvin Williams: renamed the body count call
+    */
     // The stars and the nearest air behind everything, then every planet and moon from the farthest in. At these
     // distances depth can't tell them apart, so each hides what's behind it by being drawn later.
     void FlightScene::drawGround() const
@@ -1367,6 +1628,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the launch pad
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::drawPad() const
     {
         if (mRocket.reference() != mLaunchPad.body)
@@ -1432,11 +1698,21 @@ namespace tenth
         rlPopMatrix();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: The pad's surface frame right now
+    // Luke Hinojosa: all of it
+    */
     SurfaceFrame FlightScene::padNow() const
     {
         return fromBodyFrame(mLaunchPad.frame, bodyAxes(mSolarSystem, mLaunchPad.body, mTime));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the flight view
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::onDraw3D()
     {
         if (mMapOpen)
@@ -1472,6 +1748,11 @@ namespace tenth
         drawEffects();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a rocket and its parachutes
+    // Luke Hinojosa: all of it
+    */
     // The flying rocket's center of mass is the scene's origin, so pieces are drawn where they sit from it
     void FlightScene::drawRocket(const Rocket& rocket) const
     {
@@ -1482,6 +1763,11 @@ namespace tenth
         rlPopMatrix();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws engine exhaust
+    // Luke Hinojosa: all of it
+    */
     // A cone of exhaust under each burning engine, longer with more throttle and in thinner air. Drawn in the
     // rocket's own axes.
     void FlightScene::drawFlames(const Rocket& rocket) const
@@ -1509,6 +1795,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws open parachutes
+    // Luke Hinojosa: all of it
+    */
     // An open parachute flies above its part on lines from the part's top. Drawn in the rocket's own axes.
     void FlightScene::drawParachutes(const Rocket& rocket) const
     {
@@ -1547,6 +1838,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the flight HUD
+    // Luke Hinojosa: all of it
+    */
     void FlightScene::onGui()
     {
         mStats = computeStats(mRocket.vehicle(), mSolarSystem.surfaceGravity(mRocket.reference()));
@@ -1571,6 +1867,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the crash message and options
+    // Luke Hinojosa: all of it
+    */
     // Top middle: what happened, and the ways on from it
     void FlightScene::drawCrashed()
     {
@@ -1601,6 +1902,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the status bar
+    // Luke Hinojosa: all of it
+    */
     // Top left: where the rocket is, from the body it's around out to the one that body orbits, and the way back
     // to the building while it's still on the ground
     void FlightScene::drawStatusBar()
@@ -1645,6 +1951,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the mission clock and warp controls
+    // Luke Hinojosa: all of it
+    */
     // Bottom middle: the mission clock beside a pause button, and under it a row of arrows for time warp that light up
     // to the chosen rate. The caption shows the rate, and the rate really reached when the computer can't keep up.
     void FlightScene::drawClock()
@@ -1745,6 +2056,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the navball and gauges
+    // Luke Hinojosa: all of it
+    */
     // Bottom left: the navball in a ring carrying the heading tape, the throttle arc to its left, the climb rate arc
     // to its right, and the speed and altitude boxed either side
     void FlightScene::drawInstruments()
@@ -2008,6 +2324,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the SAS dial
+    // Luke Hinojosa: all of it
+    */
     // Right of the navball: a ring of the six orbit directions the SAS can hold, each opposite its reverse, round a
     // rocket that turns to point at the chosen one.
     void FlightScene::drawSas()
@@ -2064,6 +2385,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the SAS mode buttons
+    // Luke Hinojosa: all of it
+    */
     // Under the dial: Stability, toward and away from the target, and a mode that will aim at a planned maneuver once
     // those exist
     void FlightScene::drawSasControl()
@@ -2127,6 +2453,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the SAS on and off switch
+    // Luke Hinojosa: all of it
+    */
     // The SAS's on and off button, set into the navball's ring
     void FlightScene::drawSasSwitch()
     {
@@ -2153,6 +2484,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the orbit strip
+    // Luke Hinojosa: all of it
+    */
     // Under the instruments: how high and low the rocket's orbit reaches, and how long until it gets to each
     void FlightScene::drawOrbit()
     {
@@ -2195,6 +2531,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the g-force meter
+    // Luke Hinojosa: all of it
+    */
     // Top right: how hard the crew is pressed back into their seats, in multiples of Earth's gravity
     void FlightScene::drawGForce()
     {
@@ -2232,6 +2573,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the stage stack
+    // Luke Hinojosa: all of it
+    */
     // Bottom right: the stages still to fire stacked upward, the one burning or about to burn opened out with its
     // engines and fuel, and the GO button that fires the next stage
     void FlightScene::drawStageStack()
@@ -2346,6 +2692,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the view buttons
+    // Luke Hinojosa: all of it
+    */
     // Right of the clock: a button for the view following the rocket and one for the map, the current one lit
     void FlightScene::drawGameView()
     {

@@ -8,6 +8,11 @@ namespace tenth
 {
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Turns a vector about an axis
+        // Luke Hinojosa: all of it
+        */
         // Turns v about a unit axis by angle radians
         Vec3d turned(const Vec3d& v, const Vec3d& axis, double angle)
         {
@@ -16,6 +21,11 @@ namespace tenth
             return v * c + axis.cross(v) * s + axis * (axis.dot(v) * (1.0 - c));
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Whether a body is a moon
+        // Luke Hinojosa: all of it
+        */
         bool isMoon(const SolarSystem& system, BodyId id)
         {
             const BodyId parent = system.body(id).parent;
@@ -23,6 +33,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: How a body's surface is turned at a moment
+    // Luke Hinojosa: all of it
+    */
     BodyAxes bodyAxes(const SolarSystem& system, BodyId id, double time)
     {
         BodyAxes axes;
@@ -62,6 +77,11 @@ namespace tenth
         return axes;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: How fast a body spins, as a vector
+    // Luke Hinojosa: all of it
+    */
     Vec3d bodySpin(const SolarSystem& system, BodyId id, double time)
     {
         if (isMoon(system, id))
@@ -77,16 +97,31 @@ namespace tenth
         return info.spinPeriod > 0.0 ? info.north.normalized() * (2.0 * std::numbers::pi / info.spinPeriod) : Vec3d{};
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Ground speed under a point turning with a body
+    // Luke Hinojosa: all of it
+    */
     Vec3d surfaceVelocity(const SolarSystem& system, BodyId id, double time, const Vec3d& position)
     {
         return bodySpin(system, id, time).cross(position);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns a surface frame into a body's own axes
+    // Luke Hinojosa: all of it
+    */
     SurfaceFrame toBodyFrame(const SurfaceFrame& frame, const BodyAxes& axes)
     {
         return { axes.toBody(frame.origin), axes.toBody(frame.east), axes.toBody(frame.up), axes.toBody(frame.south) };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns a surface frame out of a body's own axes
+    // Luke Hinojosa: all of it
+    */
     SurfaceFrame fromBodyFrame(const SurfaceFrame& frame, const BodyAxes& axes)
     {
         return { axes.fromBody(frame.origin), axes.fromBody(frame.east), axes.fromBody(frame.up), axes.fromBody(frame.south) };

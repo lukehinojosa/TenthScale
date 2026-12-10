@@ -8,6 +8,11 @@ namespace tenth::scatter
 {
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Mixes bits of a hash
+        // Luke Hinojosa: all of it
+        */
         std::uint32_t mix(std::uint32_t h)
         {
             h ^= h >> 16;
@@ -19,6 +24,11 @@ namespace tenth::scatter
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Repeatable random number from whole numbers
+    // Luke Hinojosa: all of it
+    */
     double random01(int a, int b, int c, std::uint32_t salt)
     {
         std::uint32_t h = mix((std::uint32_t)a * 0x9e3779b1U ^ salt);
@@ -27,12 +37,22 @@ namespace tenth::scatter
         return (h & 0xffffff) / (double)0x1000000;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Smooth step between two edges
+    // Luke Hinojosa: all of it
+    */
     double smoothstep(double edge0, double edge1, double x)
     {
         const double t = std::clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
         return t * t * (3.0 - 2.0 * t);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Smooth noise at a point
+    // Luke Hinojosa: all of it
+    */
     double valueNoise(const Vec3d& p, std::uint32_t salt)
     {
         const Vec3d cell = { std::floor(p.x), std::floor(p.y), std::floor(p.z) };
@@ -55,6 +75,11 @@ namespace tenth::scatter
         return lerp(bottom, top, w);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Visits spots round a site
+    // Luke Hinojosa: all of it
+    */
     void forEachSpot(const SurfaceFrame& site, double radius, double spacing, double jitter, double reach, double clear,
                      const std::function<void(const Spot&)>& visit)
     {

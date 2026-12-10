@@ -24,17 +24,32 @@ namespace tenth
         constexpr float BUTTON_RATE = 5.0f;
         constexpr float FADE_SECONDS = 0.6f;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Eases a value toward a target
+        // Luke Hinojosa: all of it
+        */
         float approach(float value, float target, float rate, float dt)
         {
             return value + (target - value) * (1.0f - std::exp(-rate * dt));
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Eases a value in
+        // Luke Hinojosa: all of it
+        */
         float easeOut(float t)
         {
             const float left = 1.0f - Clamp(t, 0.0f, 1.0f);
             return 1.0f - left * left * left;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: How far the divider leans
+        // Luke Hinojosa: all of it
+        */
         // How far the line leans across between the middle of the screen and the top
         float lean()
         {
@@ -42,6 +57,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the clips and shader
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::onLoad()
     {
         mShader = engine::loadPortableShader(shaders::VIDEO_VERT, shaders::VIDEO_FRAG);
@@ -56,6 +76,11 @@ namespace tenth
         mSides[RIGHT].video.load("assets/video/planets.mpg");
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the clips and shader
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::onUnload()
     {
         for (Side& side : mSides)
@@ -65,6 +90,11 @@ namespace tenth
         UnloadShader(mShader);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Resets the slide and buttons
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::onEnter()
     {
         mSlide = 0.0f;
@@ -86,6 +116,11 @@ namespace tenth
         mEnteredBefore = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Slides toward the pointed side and plays clips
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::onUpdate(double frameDt, double /*alpha*/)
     {
         const float dt = (float)frameDt;
@@ -127,17 +162,32 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where the divider crosses
+    // Luke Hinojosa: all of it
+    */
     // Where the line crosses the middle of the screen, leaving a strip of the other side showing when one slides over
     float MainMenuScene::dividerX() const
     {
         return (float)GetScreenWidth() * (0.5f + mSlide * (SLIDE_SHARE - 0.5f));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Size of a play button
+    // Luke Hinojosa: all of it
+    */
     float MainMenuScene::buttonRadius() const
     {
         return std::max(28.0f, (float)GetScreenHeight() * 0.07f);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where a play button sits
+    // Luke Hinojosa: all of it
+    */
     // Each button comes in from its own edge to a fifth of the way across
     Vector2 MainMenuScene::buttonCentre(int side) const
     {
@@ -149,6 +199,11 @@ namespace tenth
         return { Lerp(hidden, resting, shown), (float)GetScreenHeight() * 0.5f };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws both clips, divider, and buttons
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::onDraw2D()
     {
         const float width = (float)GetScreenWidth();
@@ -183,6 +238,11 @@ namespace tenth
         drawButton(RIGHT);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws one side's clip
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::drawSide(int side, const Vector2 (&corners)[4], float centreX) const
     {
         const Side& s = mSides[side];
@@ -206,6 +266,11 @@ namespace tenth
         s.video.draw(corners, area, mShader);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws a play button
+    // Luke Hinojosa: all of it
+    */
     void MainMenuScene::drawButton(int side) const
     {
         const Side& s = mSides[side];

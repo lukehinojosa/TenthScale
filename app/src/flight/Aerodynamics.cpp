@@ -15,11 +15,21 @@ namespace tenth
         constexpr double PLATE_EDGE_DRAG = 0.05; // a fin edge-on, slicing through
         constexpr double PARACHUTE_DRAG = 1.5;
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Area of a circle
+        // Luke Hinojosa: all of it
+        */
         double circle(double radius)
         {
             return std::numbers::pi * radius * radius;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Drag on a face from flow along one direction
+        // Luke Hinojosa: all of it
+        */
         // Drag from flow along one direction: half the density times speed squared, times area and coefficient
         Vec3d push(const Vec3d& velocity, double density, double dragArea)
         {
@@ -27,6 +37,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Air drag on one part
+    // Luke Hinojosa: all of it
+    */
     Vec3d partDrag(const RocketDesign& design, PartIndex index, const Vec3d& velocity, double density)
     {
         if (density <= 0.0 || velocity.lengthSquared() == 0.0)
@@ -68,6 +83,11 @@ namespace tenth
         return push(square, density, faceArea * PLATE_DRAG) + push(along, density, faceArea * PLATE_EDGE_DRAG);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Drag of an open parachute
+    // Luke Hinojosa: all of it
+    */
     Vec3d parachuteDrag(double opening, const Vec3d& velocity, double density)
     {
         if (opening <= 0.0 || density <= 0.0)

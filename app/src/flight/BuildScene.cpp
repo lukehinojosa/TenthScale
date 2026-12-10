@@ -53,11 +53,21 @@ namespace tenth
                                                     PartCategory::Coupling, PartCategory::Aero, PartCategory::Utility };
         constexpr Node NODES[] = { Node::Top, Node::Bottom };
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts a raylib colour to an ImGui one
+        // Luke Hinojosa: all of it
+        */
         ImVec4 toImGui(Color color)
         {
             return { color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Shows a part's stats in a tooltip
+        // Luke Hinojosa: all of it
+        */
         void partTooltip(const PartDefinition& part)
         {
             ImGui::BeginTooltip();
@@ -95,6 +105,11 @@ namespace tenth
             ImGui::EndTooltip();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Draws the assembly building's hall
+        // Luke Hinojosa: all of it
+        */
         // The inside of the assembly building: floor, walls with beams and floor ledges, ceiling, and the big door.
         // A wall the camera has backed out through is left out, along with what hangs on it, so the view stays open.
         void drawHall(Vector3 camera)
@@ -163,6 +178,11 @@ namespace tenth
             }
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Where a stack node sits in the world
+        // Luke Hinojosa: all of it
+        */
         // Where a stack node sits in the world, given the part's centre
         Vector3 nodePoint(const PartShape& shape, Vector3 centre, Node node)
         {
@@ -171,6 +191,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets up the build scene
+    // Luke Hinojosa: all of it
+    */
     BuildScene::BuildScene(const PartCatalog& catalog, RocketDesign& design, const SolarSystem& solarSystem)
         : mCatalog(catalog), mDesign(design)
     {
@@ -189,6 +214,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads the part shader and hall lights
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onLoad()
     {
         mParts.init();
@@ -199,33 +229,63 @@ namespace tenth
         mHallLights.ambientColor = { 215, 222, 240, 255 };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the part shader
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onUnload()
     {
         mParts.unload();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Resets the camera and selection on entry
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onEnter()
     {
         mOrbit.apply(getCamera());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether the mouse is over the 3D view
+    // Luke Hinojosa: all of it
+    */
     bool BuildScene::mouseOverViewport() const
     {
         const float x = GetMousePosition().x;
         return x > PANEL_WIDTH && x < (float)GetScreenWidth() - RIGHT_PANEL_WIDTH;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a pod can start an empty rocket
+    // Luke Hinojosa: all of it
+    */
     bool BuildScene::canStartRocket() const
     {
         return mDesign.empty() && !mHeld.empty() && mHeld.part(0).pDefinition->category == PartCategory::Pod;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where the rocket's root is drawn
+    // Luke Hinojosa: all of it
+    */
     // The pod stays put at the build height while parts go on above and below it
     Vector3 BuildScene::designOffset() const
     {
         return { 0.0f, std::max(BUILD_HEIGHT, FLOOR_CLEARANCE - (float)mDesign.lowestPoint()), 0.0f };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finds the part under the mouse
+    // Luke Hinojosa: all of it
+    */
     PartIndex BuildScene::pickPart(Ray ray) const
     {
         const Vector3 offset = designOffset();
@@ -245,6 +305,11 @@ namespace tenth
         return closest;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finds where the held parts would attach
+    // Luke Hinojosa: all of it
+    */
     std::optional<BuildScene::Snap> BuildScene::findSnap(Ray ray) const
     {
         if (mHeld.empty() || mDesign.empty() || !mouseOverViewport())
@@ -254,6 +319,11 @@ namespace tenth
         return mHeld.part(0).pDefinition->mountsRadially ? findRadialSnap(ray) : findStackSnap();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finds the nearest free stack node for the held parts
+    // Luke Hinojosa: all of it
+    */
     // The free node nearest the mouse on screen that the held parts fit, if one is close enough
     std::optional<BuildScene::Snap> BuildScene::findStackSnap() const
     {
@@ -286,6 +356,11 @@ namespace tenth
         return best;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finds a spot on a part's side for the held parts
+    // Luke Hinojosa: all of it
+    */
     // The nearest part under the mouse whose side takes the held parts, and the angle and height of that spot
     std::optional<BuildScene::Snap> BuildScene::findRadialSnap(Ray ray) const
     {
@@ -317,6 +392,11 @@ namespace tenth
         return best;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Attaches the held parts at a snap
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> BuildScene::applySnap(RocketDesign& design, const Snap& snap) const
     {
         if (snap.radial)
@@ -327,6 +407,11 @@ namespace tenth
         return root == NO_PART ? std::vector<PartIndex>{} : std::vector<PartIndex>{ root };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether two parts are symmetry copies
+    // Luke Hinojosa: all of it
+    */
     bool BuildScene::sameSymmetry(PartIndex a, PartIndex b) const
     {
         if (a == NO_PART || b == NO_PART || a >= mDesign.partCount() || b >= mDesign.partCount())
@@ -337,6 +422,11 @@ namespace tenth
         return a == b || (group != 0 && group == mDesign.part(b).symmetryGroup);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Keeps the camera's focus on the rocket
+    // Luke Hinojosa: all of it
+    */
     // The camera's focus stays between the rocket's lowest and highest points, so some of it is always in view
     void BuildScene::limitFocus()
     {
@@ -353,6 +443,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Handles the camera, held parts, and shortcuts each frame
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onUpdate(double frameDt, double /*alpha*/)
     {
         mDesign.updateStaging();
@@ -371,6 +466,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves the held parts and finds their snap
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::updateHeld(Ray ray)
     {
         if (IsKeyPressed(KEY_X))
@@ -396,6 +496,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Drops the held parts onto the rocket or deletes them
+    // Luke Hinojosa: all of it
+    */
     // Parts picked up off the rocket were already saved for undo, so letting go of them anywhere else deletes them
     void BuildScene::dropHeld()
     {
@@ -423,6 +528,11 @@ namespace tenth
         mSnap.reset();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Picks and drags parts off the rocket
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::updateSelection(Ray ray)
     {
         const bool imguiOwnsMouse = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantCaptureMouse;
@@ -462,6 +572,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Handles keyboard shortcuts
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::updateShortcuts()
     {
         if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantCaptureKeyboard)
@@ -495,11 +610,21 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a part is highlighted from a panel
+    // Luke Hinojosa: all of it
+    */
     bool BuildScene::isHighlighted(PartIndex index) const
     {
         return std::find(mHighlighted.begin(), mHighlighted.end(), index) != mHighlighted.end();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Saves the design for undo
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::pushUndo()
     {
         mHighlighted.clear();
@@ -511,6 +636,11 @@ namespace tenth
         mRedo.clear();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Undoes the last change
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::undo()
     {
         if (mUndo.empty())
@@ -524,6 +654,11 @@ namespace tenth
         mHighlighted.clear();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Redoes the last undone change
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::redo()
     {
         if (mRedo.empty())
@@ -537,6 +672,11 @@ namespace tenth
         mHighlighted.clear();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Deletes the selected part and its copies
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::deleteSelected()
     {
         if (mSelected == NO_PART || mSelected >= mDesign.partCount())
@@ -548,6 +688,11 @@ namespace tenth
         mSelected = NO_PART;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the hall, rocket, markers, and held parts
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onDraw3D()
     {
         drawHall(getCamera().position);
@@ -629,6 +774,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the build screen's panels
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::onGui()
     {
         const ImGuiViewport* pViewport = ImGui::GetMainViewport();
@@ -654,6 +804,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Shows the held part's tooltip
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawHeldTooltip() const
     {
         const char* name = mHeld.part(0).pDefinition->name.c_str();
@@ -691,6 +846,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the parts panel
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawPartList()
     {
         const float swatchSize = ImGui::GetTextLineHeight();
@@ -726,6 +886,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the buttons under the parts panel
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawFooter()
     {
         ImGui::Separator();
@@ -808,6 +973,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the centre of mass and pressure markers
+    // Luke Hinojosa: all of it
+    */
     // Drawn over the rocket so they show through the parts
     void BuildScene::drawMarkers(Vector3 offset) const
     {
@@ -823,6 +993,11 @@ namespace tenth
         rlEnableDepthTest();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the rocket stats and staging panel
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawRocketPanel()
     {
         const ImGuiViewport* pViewport = ImGui::GetMainViewport();
@@ -868,6 +1043,11 @@ namespace tenth
         ImGui::End();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws every stage in the staging list
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawStaging(const DesignStats& stats)
     {
         ImGui::SeparatorText("Staging");
@@ -953,6 +1133,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws one stage with its icons and stats
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawStage(int stage, const StageStats& stats)
     {
         ImGui::PushID(stage);
@@ -1057,6 +1242,11 @@ namespace tenth
         ImGui::PopID();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws one part icon in a stage
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawStageIcon(const PartDefinition& definition, const std::vector<PartIndex>& parts, int stage, bool grouped)
     {
         ImGui::InvisibleButton("icon", { ICON_SIZE, ICON_SIZE });
@@ -1135,6 +1325,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the save dialog
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawSavePopup()
     {
         if (!ImGui::BeginPopup("Save rocket"))
@@ -1170,6 +1365,11 @@ namespace tenth
         ImGui::EndPopup();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the load dialog
+    // Luke Hinojosa: all of it
+    */
     void BuildScene::drawLoadPopup()
     {
         if (!ImGui::BeginPopup("Load rocket"))

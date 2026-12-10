@@ -28,6 +28,11 @@ namespace tenth
         constexpr double CLEAR_SIDEWAYS = 0.1; // share of the motion that's sideways once the orbit's plane is clear
         constexpr double PLANE_RATE = 0.3; // radians per second the orbit's plane can swing at, once it's clear
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Turns one direction toward another
+        // Luke Hinojosa: all of it
+        */
         // Turns from toward to by at most the given angle. Pointing opposite ways, it turns about hint.
         Vec3d turnToward(const Vec3d& from, const Vec3d& to, double most, const Vec3d& hint)
         {
@@ -47,16 +52,31 @@ namespace tenth
             return (from * c + axis.cross(from) * s + axis * (axis.dot(from) * (1.0 - c))).normalized();
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts to a Cyclone vector
+        // Luke Hinojosa: all of it
+        */
         cyclone::Vector3 toCyclone(const Vec3d& v)
         {
             return { v.x, v.y, v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Converts from a Cyclone vector
+        // Luke Hinojosa: all of it
+        */
         Vec3d fromCyclone(const cyclone::Vector3& v)
         {
             return { v.x, v.y, v.z };
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Rotation from three axes
+        // Luke Hinojosa: all of it
+        */
         // The rotation that carries the rocket's own x, y, and z axes onto the three given directions
         cyclone::Quaternion fromAxes(const Vec3d& x, const Vec3d& y, const Vec3d& z)
         {
@@ -87,6 +107,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets up the rocket's rigid body
+    // Luke Hinojosa: all of it
+    */
     Rocket::Rocket()
     {
         // Space has no drag and the rocket must never doze off mid-flight, so damping and sleeping are off
@@ -96,6 +121,11 @@ namespace tenth
         mBody.setAcceleration({ 0.0, 0.0, 0.0 });
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Places the rocket at a position and speed
+    // Luke Hinojosa: all of it
+    */
     void Rocket::place(BodyId reference, const Vec3d& position, const Vec3d& velocity, const Vec3d& groundSpin)
     {
         mGroundSpin = groundSpin;
@@ -118,6 +148,11 @@ namespace tenth
         updateCourse(1.0e9);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Updates the prograde and radial directions
+    // Luke Hinojosa: all of it
+    */
     // Each eases toward what the motion says as the motion makes it clear, and otherwise keeps its last direction,
     // so neither ever jumps
     void Rocket::updateCourse(double dt)
@@ -149,12 +184,22 @@ namespace tenth
         mPlane = plane;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the rocket's vehicle
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setVehicle(const Vehicle& vehicle)
     {
         mVehicle = vehicle;
         applyMass();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Applies the vehicle's mass and inertia
+    // Luke Hinojosa: all of it
+    */
     void Rocket::applyMass()
     {
         if (mVehicle.mass <= 0.0)
@@ -170,16 +215,31 @@ namespace tenth
         mBody.setInertiaTensor(tensor);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the throttle
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setThrottle(double throttle)
     {
         mVehicle.throttle = std::clamp(throttle, 0.0, 1.0);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the pilot's steering
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setSteering(const Vec3d& steering)
     {
         mPilot = { std::clamp(steering.x, -1.0, 1.0), std::clamp(steering.y, -1.0, 1.0), std::clamp(steering.z, -1.0, 1.0) };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the SAS mode
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setSas(SasMode mode)
     {
         const bool needsTarget = mode == SasMode::Target || mode == SasMode::AntiTarget;
@@ -192,6 +252,11 @@ namespace tenth
         mSettling = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Direction a SAS mode holds
+    // Luke Hinojosa: all of it
+    */
     bool Rocket::holdDirection(SasMode mode, Vec3d& direction) const
     {
         switch (mode)
@@ -231,12 +296,22 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the target direction
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setTarget(const Vec3d& direction)
     {
         mTarget = direction.normalized();
         mHasTarget = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Clears the target
+    // Luke Hinojosa: all of it
+    */
     void Rocket::clearTarget()
     {
         mHasTarget = false;
@@ -246,6 +321,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Fires the next stage
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> Rocket::fireNextStage()
     {
         const int stage = mVehicle.nextStage;
@@ -282,6 +362,11 @@ namespace tenth
         return fired;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Takes the separations to show
+    // Luke Hinojosa: all of it
+    */
     std::vector<Separation> Rocket::takeSeparations()
     {
         std::vector<Separation> separations = std::move(mSeparations);
@@ -289,6 +374,11 @@ namespace tenth
         return separations;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Takes the pieces split off
+    // Luke Hinojosa: all of it
+    */
     std::vector<Rocket> Rocket::takeDropped()
     {
         std::vector<Rocket> dropped = std::move(mDropped);
@@ -296,6 +386,11 @@ namespace tenth
         return dropped;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Pops off nose cones at peak
+    // Luke Hinojosa: all of it
+    */
     void Rocket::popNoseCones()
     {
         while (true)
@@ -319,6 +414,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Splits a branch off as its own rocket
+    // Luke Hinojosa: all of it
+    */
     // Both halves carry on with the motion they had as one, spin included. Then the push kicks them apart from where
     // it sits, equally and oppositely, so their total momentum doesn't change.
     void Rocket::splitOff(PartIndex index, const Vec3d& pushFrom, double speed, double size)
@@ -362,6 +462,11 @@ namespace tenth
         mDropped.push_back(std::move(piece));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Pushes the rocket at a point
+    // Luke Hinojosa: all of it
+    */
     void Rocket::kick(const Vec3d& impulse, const Vec3d& site)
     {
         if (mVehicle.mass <= 0.0)
@@ -374,21 +479,41 @@ namespace tenth
         mBody.setAngularVelocity(mBody.getAngularVelocity() + turn);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Position from the reference body
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::position() const
     {
         return fromCyclone(mBody.getPosition());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Speed against the turning ground
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::surfaceVelocity() const
     {
         return velocity() - mGroundSpin.cross(position());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Velocity from the reference body
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::velocity() const
     {
         return fromCyclone(mBody.getLinearVelocity());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Height above the surface
+    // Luke Hinojosa: all of it
+    */
     double Rocket::altitude(const SolarSystem& system) const
     {
         double lowest = position().length();
@@ -400,26 +525,51 @@ namespace tenth
         return lowest - system.body(mReference).radius;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns a direction to world axes
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::toWorld(const Vec3d& direction) const
     {
         return fromCyclone(mBody.getDirectionInWorldSpace(toCyclone(direction)));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns a direction to rocket axes
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::toLocal(const Vec3d& direction) const
     {
         return fromCyclone(mBody.getDirectionInLocalSpace(toCyclone(direction)));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Angular velocity
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::spin() const
     {
         return fromCyclone(mBody.getAngularVelocity());
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the angular velocity
+    // Luke Hinojosa: all of it
+    */
     void Rocket::setSpin(const Vec3d& spin)
     {
         mBody.setAngularVelocity(toCyclone(spin));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns the rocket about an axis
+    // Luke Hinojosa: all of it
+    */
     void Rocket::turn(const Vec3d& axis, double angle)
     {
         const Vec3d a = axis.normalized() * std::sin(angle * 0.5);
@@ -428,16 +578,31 @@ namespace tenth
         mBody.setOrientation(q);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Position in Solar System axes
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::absolutePosition(const SolarSystem& system, double time) const
     {
         return system.positionAt(mReference, time) + position();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Velocity in Solar System axes
+    // Luke Hinojosa: all of it
+    */
     Vec3d Rocket::absoluteVelocity(const SolarSystem& system, double time) const
     {
         return system.velocityAt(mReference, time) + velocity();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Switches the reference body when needed
+    // Luke Hinojosa: all of it
+    */
     void Rocket::updateReference(const SolarSystem& system, double time)
     {
         const Vec3d absolute = absolutePosition(system, time);
@@ -453,6 +618,11 @@ namespace tenth
         mBody.setLinearVelocity(toCyclone(absoluteVel - system.velocityAt(mReference, time)));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Steps the rocket's physics
+    // Luke Hinojosa: all of it
+    */
     void Rocket::step(double dt, const SolarSystem& system, double time)
     {
         const bool wasOnGround = mOnGround;
@@ -499,6 +669,11 @@ namespace tenth
         mClimbRate = climbRate;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Coasts the rocket on its orbit
+    // Luke Hinojosa: all of it
+    */
     bool Rocket::coast(double dt, const SolarSystem& system, double time, double floor)
     {
         const BodyInfo& body = system.body(mReference);
@@ -517,6 +692,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: How far the rocket reaches from its centre
+    // Luke Hinojosa: all of it
+    */
     double Rocket::reach() const
     {
         double furthest = 0.0;
@@ -527,6 +707,11 @@ namespace tenth
         return furthest;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds contacts where another rocket overlaps
+    // Luke Hinojosa: all of it
+    */
     void Rocket::addContactsInside(Rocket& other, std::vector<cyclone::Contact>& contacts)
     {
         const RocketDesign& otherDesign = other.mVehicle.design;
@@ -566,6 +751,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Pushes two touching rockets apart
+    // Luke Hinojosa: all of it
+    */
     void collide(Rocket& a, Rocket& b, double dt)
     {
         if (a.mReference != b.mReference || a.mVehicle.mass <= 0.0 || b.mVehicle.mass <= 0.0)
@@ -585,6 +775,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Applies air drag
+    // Luke Hinojosa: all of it
+    */
     // Each burning engine pushes up the rocket's axis from where it sits, so lopsided engines would turn it
     void Rocket::pushWithAir(double density, double dt)
     {
@@ -646,6 +841,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Applies engine thrust
+    // Luke Hinojosa: all of it
+    */
     void Rocket::pushWithEngines()
     {
         mThrust = 0.0;
@@ -663,6 +863,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Steers with SAS
+    // Luke Hinojosa: all of it
+    */
     // For each axis it picks the turn rate that would still let it stop in time, and steers toward that rate.
     // Any axis the pilot is steering on is left to them.
     void Rocket::steerWithSas()
@@ -719,6 +924,11 @@ namespace tenth
         mVehicle.steering = { mPilot.x != 0.0 ? mPilot.x : sas.x, mPilot.y != 0.0 ? mPilot.y : sas.y, mPilot.z != 0.0 ? mPilot.z : sas.z };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Swivels engines to steer
+    // Luke Hinojosa: all of it
+    */
     // An engine below the center of mass leans opposite to one above it to turn the rocket the same way
     void Rocket::swivelEngines(double dt)
     {
@@ -747,6 +957,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Turns with reaction wheels
+    // Luke Hinojosa: all of it
+    */
     void Rocket::turnWithWheels()
     {
         const Vec3d torque = mVehicle.steering * wheelTorque(mVehicle);
@@ -756,6 +971,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Rests the rocket on the ground
+    // Luke Hinojosa: all of it
+    */
     // Every outline point at or under the surface becomes a contact, so the rocket rests on whatever touches and
     // tips about it when its weight hangs past the edge
     void Rocket::touchGround(double dt, const SolarSystem& system, double time)

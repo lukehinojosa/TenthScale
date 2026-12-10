@@ -9,6 +9,11 @@ namespace tenth
 {
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Copies a vector into raylib memory
+        // Luke Hinojosa: all of it
+        */
         template <typename T>
         T* copied(const std::vector<T>& from)
         {
@@ -18,12 +23,22 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Loads a shared shape for instancing
+    // Luke Hinojosa: all of it
+    */
     void InstancedShape::load(Mesh shape)
     {
         unload();
         mShape = shape;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Frees the shape and its placings
+    // Luke Hinojosa: all of it
+    */
     void InstancedShape::unload()
     {
         if (mInstances != 0)
@@ -39,6 +54,11 @@ namespace tenth
         mCount = 0;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads placings for one attribute
+    // Luke Hinojosa: all of it
+    */
     void InstancedShape::fill(int location, const std::vector<float>& placings)
     {
         if (mInstances != 0)
@@ -68,6 +88,11 @@ namespace tenth
         rlDisableVertexArray();
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws every copy in one call
+    // Luke Hinojosa: all of it
+    */
     void InstancedShape::draw() const
     {
         if (mCount > 0 && rlEnableVertexArray(mShape.vaoId))
@@ -76,12 +101,22 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds one placing to the list
+    // Luke Hinojosa: all of it
+    */
     void appendPlacing(std::vector<float>& to, const Vec3d& x, const Vec3d& y, const Vec3d& z, const Vec3d& base, float spare)
     {
         to.insert(to.end(), { (float)x.x, (float)x.y, (float)x.z, spare, (float)y.x, (float)y.y, (float)y.z, 0.0f, (float)z.x,
                               (float)z.y, (float)z.z, 0.0f, (float)base.x, (float)base.y, (float)base.z, 1.0f });
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Uploads a shape built on the CPU
+    // Luke Hinojosa: all of it
+    */
     Mesh uploadShape(const std::vector<float>& positions, const std::vector<float>& normals, const std::vector<unsigned char>& colors,
                      const std::vector<unsigned short>& indices)
     {
@@ -96,6 +131,11 @@ namespace tenth
         return mesh;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Starts drawing instanced copies
+    // Luke Hinojosa: all of it
+    */
     void beginInstanced(Shader shader, const Matrix& placed)
     {
         rlDrawRenderBatchActive();
@@ -106,6 +146,11 @@ namespace tenth
         rlEnableShader(shader.id);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finishes drawing instanced copies
+    // Luke Hinojosa: all of it
+    */
     void endInstanced()
     {
         rlDisableVertexArray();

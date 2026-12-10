@@ -15,6 +15,12 @@ namespace tenth
         constexpr double JUPITER_START_ANGLE = 0.5;
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Adds the Sun, planets, and moons
+    // Luke Hinojosa: Earth's spin and tilt
+    // Calvin Williams: the Sun, planets, moons, and their orbits
+    */
     KeplerSolarSystem::KeplerSolarSystem()
     {
         const BodyId sun = addBody("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
@@ -45,6 +51,12 @@ namespace tenth
 
     }
 
+    /*
+    // Author(s): Luke Hinojosa, Calvin Williams
+    // Purpose: Adds a body on its orbit
+    // Luke Hinojosa: a small fix
+    // Calvin Williams: all but one line
+    */
     BodyId KeplerSolarSystem::addBody(const char* name, BodyId parent, double realRadius, double realMu, double realOrbitRadius,
                                         double startAngle, double realAtmosphereHeight)
     {
@@ -74,16 +86,31 @@ namespace tenth
         return (BodyId)mBodies.size() - 1;
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Number of bodies
+    // Calvin Williams: all of it
+    */
     int KeplerSolarSystem::getBodyCount() const
     {
         return (int)mBodies.size();
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: A body's details
+    // Calvin Williams: all of it
+    */
     const BodyInfo& KeplerSolarSystem::body(BodyId id) const
     {
         return mBodies.at(id);
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Angle round an elliptical orbit
+    // Calvin Williams: all of it
+    */
     double KeplerSolarSystem::angleAt(BodyId id, double time) const
     {
         const Orbit& orbit = mOrbits[id];
@@ -96,6 +123,11 @@ namespace tenth
         return angle;
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Position at a time
+    // Calvin Williams: all of it
+    */
     // Orbits run anticlockwise seen from above (+Y), in the XZ plane
     Vec3d KeplerSolarSystem::positionAt(BodyId id, double time) const
     {
@@ -111,6 +143,11 @@ namespace tenth
         return positionAt(info.parent, time) + Vec3d{ radius * (std::cos(angle) - e), 0.0, -radius * squash * std::sin(angle) };
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Velocity at a time
+    // Calvin Williams: all of it
+    */
     Vec3d KeplerSolarSystem::velocityAt(BodyId id, double time) const
     {
         const BodyInfo& info = body(id);
@@ -125,6 +162,11 @@ namespace tenth
         return velocityAt(info.parent, time) + Vec3d{ -speed * std::sin(angle), 0.0, -speed * squash * std::cos(angle) };
     }
 
+    /*
+    // Author(s): Calvin Williams
+    // Purpose: Which body's gravity rules a point
+    // Calvin Williams: all of it
+    */
     // Starts at the Sun and steps down into whichever child's sphere of influence holds the position
     BodyId KeplerSolarSystem::dominantBody(const Vec3d& position, double time) const
     {

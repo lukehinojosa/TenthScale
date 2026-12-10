@@ -5,6 +5,11 @@
 
 namespace tenth
 {
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Name of a part category
+    // Luke Hinojosa: all of it
+    */
     const char* categoryName(PartCategory category)
     {
         switch (category)
@@ -25,11 +30,21 @@ namespace tenth
         return "Other";
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Adds a part to the catalog
+    // Luke Hinojosa: all of it
+    */
     void PartCatalog::add(PartDefinition definition)
     {
         mParts.push_back(std::move(definition));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Finds a part by its id
+    // Luke Hinojosa: all of it
+    */
     const PartDefinition* PartCatalog::find(std::string_view id) const
     {
         for (const PartDefinition& part : mParts)
@@ -47,6 +62,11 @@ namespace tenth
         constexpr double DEGREES = std::numbers::pi / 180.0;
         constexpr double POD_WHEEL_TORQUE = 20000.0; // slow to swing a full stack, so the engines will need to help
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes a round part
+        // Luke Hinojosa: all of it
+        */
         PartDefinition roundPart(const char* id, const char* name, PartCategory category, double height, double topDiameter,
                                  double bottomDiameter, double dryMass)
         {
@@ -62,6 +82,11 @@ namespace tenth
             return part;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes a fuel tank
+        // Luke Hinojosa: all of it
+        */
         PartDefinition tank(const char* id, const char* name, double height, double dryMass, double fuelMass)
         {
             PartDefinition part = roundPart(id, name, PartCategory::Tank, height, 1.25, 1.25, dryMass);
@@ -70,6 +95,11 @@ namespace tenth
             return part;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes an engine
+        // Luke Hinojosa: all of it
+        */
         PartDefinition engine(const char* id, const char* name, double height, double dryMass, double thrustVacuum, double ispVacuum,
                               double ispSeaLevel, double gimbalDegrees)
         {
@@ -81,6 +111,11 @@ namespace tenth
             return part;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Makes a box part
+        // Luke Hinojosa: all of it
+        */
         PartDefinition boxPart(const char* id, const char* name, PartCategory category, double height, double span, double thickness,
                                double dryMass)
         {
@@ -100,6 +135,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Builds the standard parts catalog
+    // Luke Hinojosa: all of it
+    */
     // Real-size parts: only the planets are scaled down, so masses and thrusts are ordinary rocket numbers
     PartCatalog PartCatalog::standard()
     {

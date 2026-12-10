@@ -9,16 +9,31 @@ namespace tenth
 {
     namespace
     {
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Whether a part has a node
+        // Luke Hinojosa: all of it
+        */
         bool hasNode(const PartDefinition& definition, Node node)
         {
             return node == Node::Top ? definition.hasTopNode : definition.hasBottomNode;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: The opposite node
+        // Luke Hinojosa: all of it
+        */
         Node opposite(Node node)
         {
             return node == Node::Top ? Node::Bottom : Node::Top;
         }
 
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Radius of a round part at a height
+        // Luke Hinojosa: all of it
+        */
         // The radius of a round part at a height measured from its centre
         double radiusAt(const PartShape& shape, double height)
         {
@@ -27,6 +42,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Mass of a part without fuel
+    // Luke Hinojosa: all of it
+    */
     double PlacedPart::dryMass() const
     {
         const double baseHeight = pDefinition->shape.height;
@@ -38,6 +58,11 @@ namespace tenth
         return pDefinition->dryMass * scale * scale;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Removes every part
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::clear()
     {
         mParts.clear();
@@ -45,6 +70,11 @@ namespace tenth
         mCustomStaging = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the root part
+    // Luke Hinojosa: all of it
+    */
     PartIndex RocketDesign::setRoot(const PartDefinition& definition)
     {
         clear();
@@ -55,6 +85,11 @@ namespace tenth
         return 0;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a node is free
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::isNodeFree(PartIndex index, Node node) const
     {
         const PlacedPart& placed = part(index);
@@ -72,6 +107,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a part fits on a stack node
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::canAttachStack(PartIndex parent, Node parentNode, const PartDefinition& definition) const
     {
         if (parent < 0 || parent >= partCount())
@@ -82,6 +122,11 @@ namespace tenth
         return hasNode(parentDefinition, parentNode) && hasNode(definition, opposite(parentNode)) && isNodeFree(parent, parentNode);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Shape of a part on a node
+    // Luke Hinojosa: all of it
+    */
     PartShape RocketDesign::shapeOnNode(PartIndex parent, Node parentNode, const PartDefinition& definition) const
     {
         const PartShape& parentShape = part(parent).shape;
@@ -101,6 +146,11 @@ namespace tenth
         return shape;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where a part sits on a stack node
+    // Luke Hinojosa: all of it
+    */
     Vec3d RocketDesign::stackPosition(PartIndex parent, Node parentNode, const PartDefinition& definition) const
     {
         const PlacedPart& parentPart = part(parent);
@@ -108,6 +158,11 @@ namespace tenth
         return parentPart.position + Vec3d{ 0.0, parentNode == Node::Top ? gap : -gap, 0.0 };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Attaches a part on a stack node
+    // Luke Hinojosa: all of it
+    */
     PartIndex RocketDesign::attachStack(PartIndex parent, Node parentNode, const PartDefinition& definition)
     {
         if (!canAttachStack(parent, parentNode, definition))
@@ -125,12 +180,22 @@ namespace tenth
         return partCount() - 1;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a subassembly fits on a node
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::canAttachDesign(PartIndex parent, Node parentNode, const RocketDesign& subassembly) const
     {
         return !subassembly.empty() && canAttachStack(parent, parentNode, *subassembly.part(0).pDefinition) &&
                subassembly.isNodeFree(0, opposite(parentNode));
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Attaches a subassembly on a node
+    // Luke Hinojosa: all of it
+    */
     PartIndex RocketDesign::attachDesign(PartIndex parent, Node parentNode, const RocketDesign& subassembly)
     {
         if (!canAttachDesign(parent, parentNode, subassembly))
@@ -161,6 +226,11 @@ namespace tenth
         return first;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Takes a part and its branch out
+    // Luke Hinojosa: all of it
+    */
     RocketDesign RocketDesign::extract(PartIndex index)
     {
         RocketDesign subassembly;
@@ -197,6 +267,11 @@ namespace tenth
         return subassembly;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a part fits on a side
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::canAttachRadial(PartIndex parent, const PartDefinition& definition) const
     {
         if (parent < 0 || parent >= partCount())
@@ -207,6 +282,11 @@ namespace tenth
         return definition.mountsRadially && parentDefinition.acceptsRadial && part(parent).shape.kind == ShapeKind::Round;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Where a part sits on a side
+    // Luke Hinojosa: all of it
+    */
     Vec3d RocketDesign::radialPosition(PartIndex parent, double angle, double height, const PartDefinition& definition) const
     {
         const PlacedPart& parentPart = part(parent);
@@ -221,6 +301,11 @@ namespace tenth
         return parentPart.position + Vec3d{ std::sin(angle) * out, clampedHeight, std::cos(angle) * out };
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Attaches a part to a side
+    // Luke Hinojosa: all of it
+    */
     PartIndex RocketDesign::attachRadial(PartIndex parent, double angle, double height, const PartDefinition& definition)
     {
         if (!canAttachRadial(parent, definition))
@@ -238,11 +323,21 @@ namespace tenth
         return partCount() - 1;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether a subassembly fits on a side
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::canAttachDesignRadial(PartIndex parent, const RocketDesign& subassembly) const
     {
         return !subassembly.empty() && canAttachRadial(parent, *subassembly.part(0).pDefinition);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Attaches a subassembly to a side in symmetry
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> RocketDesign::attachDesignRadial(PartIndex parent, double angle, double height, const RocketDesign& subassembly,
                                                             int copies)
     {
@@ -296,6 +391,11 @@ namespace tenth
         return roots;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Parts in a symmetry group
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> RocketDesign::symmetryGroup(PartIndex index) const
     {
         const int group = part(index).symmetryGroup;
@@ -314,6 +414,11 @@ namespace tenth
         return members;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Removes a part and its copies
+    // Luke Hinojosa: all of it
+    */
     // Removing from the highest index down leaves the lower ones in place, since a part's branch only holds later parts
     int RocketDesign::removeWithSymmetry(PartIndex index)
     {
@@ -330,6 +435,11 @@ namespace tenth
         return removed;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Takes a part and its copies out
+    // Luke Hinojosa: all of it
+    */
     RocketDesign RocketDesign::extractWithSymmetry(PartIndex index)
     {
         if (index < 0 || index >= partCount())
@@ -352,6 +462,11 @@ namespace tenth
         return subassembly;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Removes a part and its branch
+    // Luke Hinojosa: all of it
+    */
     int RocketDesign::remove(PartIndex index)
     {
         if (index < 0 || index >= partCount())
@@ -386,6 +501,11 @@ namespace tenth
         return removedCount;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: A part's children
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> RocketDesign::children(PartIndex index) const
     {
         std::vector<PartIndex> result;
@@ -399,6 +519,11 @@ namespace tenth
         return result;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Total mass
+    // Luke Hinojosa: all of it
+    */
     double RocketDesign::totalMass() const
     {
         double mass = 0.0;
@@ -409,6 +534,11 @@ namespace tenth
         return mass;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Mass without fuel
+    // Luke Hinojosa: all of it
+    */
     double RocketDesign::dryMass() const
     {
         double mass = 0.0;
@@ -419,6 +549,11 @@ namespace tenth
         return mass;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Centre of mass
+    // Luke Hinojosa: all of it
+    */
     Vec3d RocketDesign::centerOfMass() const
     {
         const double mass = totalMass();
@@ -434,6 +569,11 @@ namespace tenth
         return weighted / mass;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Lowest point
+    // Luke Hinojosa: all of it
+    */
     double RocketDesign::lowestPoint() const
     {
         if (mParts.empty())
@@ -448,6 +588,11 @@ namespace tenth
         return lowest;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Highest point
+    // Luke Hinojosa: all of it
+    */
     double RocketDesign::highestPoint() const
     {
         if (mParts.empty())
@@ -462,11 +607,21 @@ namespace tenth
         return highest;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Whether an engine is inside a shroud
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::isShrouded(PartIndex index) const
     {
         return part(index).pDefinition->isEngine() && !isNodeFree(index, Node::Bottom);
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Parts in a stage
+    // Luke Hinojosa: all of it
+    */
     std::vector<PartIndex> RocketDesign::partsInStage(int stage) const
     {
         std::vector<PartIndex> result;
@@ -480,6 +635,11 @@ namespace tenth
         return result;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Moves parts to a stage
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::moveToStage(const std::vector<PartIndex>& parts, int stage)
     {
         if (stage < 0 || stage >= mStageCount)
@@ -496,6 +656,11 @@ namespace tenth
         mCustomStaging = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Inserts an empty stage
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::insertStage(int stage)
     {
         stage = std::clamp(stage, 0, mStageCount);
@@ -510,6 +675,11 @@ namespace tenth
         mCustomStaging = true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Removes a stage
+    // Luke Hinojosa: all of it
+    */
     bool RocketDesign::removeStage(int stage)
     {
         if (stage < 0 || stage >= mStageCount || !partsInStage(stage).empty())
@@ -528,6 +698,11 @@ namespace tenth
         return true;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Works out the stage for each part
+    // Luke Hinojosa: all of it
+    */
     std::vector<int> RocketDesign::autoStages(int& stageCount) const
     {
         // Parents come before children, so each part's count of decouplers builds on its parent's
@@ -587,6 +762,11 @@ namespace tenth
         return stages;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Stages the rocket automatically
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::autoStage()
     {
         const std::vector<int> stages = autoStages(mStageCount);
@@ -597,6 +777,11 @@ namespace tenth
         mCustomStaging = false;
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Keeps staging in step with the parts
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::updateStaging()
     {
         if (mParts.empty())
@@ -630,6 +815,11 @@ namespace tenth
         }
     }
 
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the stage count
+    // Luke Hinojosa: all of it
+    */
     void RocketDesign::setStaging(int stageCount, bool custom)
     {
         mStageCount = std::max(stageCount, 0);
