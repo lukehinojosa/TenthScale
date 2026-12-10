@@ -5,6 +5,8 @@
 
 #include "flight/Aerodynamics.h"
 #include "flight/Atmosphere.h"
+#include "flight/BodyAxes.h"
+#include "flight/OrbitPath.h"
 #include "flight/SurfaceFrame.h"
 
 namespace tenth
@@ -94,15 +96,18 @@ namespace tenth
         mBody.setAcceleration({ 0.0, 0.0, 0.0 });
     }
 
-    void Rocket::place(BodyId reference, const Vec3d& position, const Vec3d& velocity)
+    void Rocket::place(BodyId reference, const Vec3d& position, const Vec3d& velocity, const Vec3d& groundSpin)
     {
-        const SurfaceFrame upright = SurfaceFrame::below(position, 1.0);
+        mGroundSpin = groundSpin;
+        mInAir = true;
+        const SurfaceFrame upright = SurfaceFrame::below(position, 1.0, groundSpin.lengthSquared() > 0.0 ? groundSpin : Vec3d{ 0.0, 1.0, 0.0 });
         mReference = reference;
         mBody.setPosition(toCyclone(position));
         mBody.setLinearVelocity(toCyclone(velocity));
         mBody.setOrientation(fromAxes(upright.east, upright.up, upright.south));
-        mBody.setAngularVelocity({ 0.0, 0.0, 0.0 });
+        mBody.setAngularVelocity(toCyclone(groundSpin)); // turning along with the ground it was placed over
         mOnGround = false;
+        mTouchdownSpeed = 0.0;
         mClimbRate = 0.0;
         mDropped.clear();
 
@@ -117,8 +122,9 @@ namespace tenth
     // so neither ever jumps
     void Rocket::updateCourse(double dt)
     {
+        // In the air the course follows the motion over the ground, as the pilot feels it, and above it the orbit
         const Vec3d up = position().normalized();
-        const Vec3d along = velocity();
+        const Vec3d along = mInAir ? surfaceVelocity() : velocity();
         const double speed = along.length();
         if (speed > 0.0)
         {
@@ -373,6 +379,11 @@ namespace tenth
         return fromCyclone(mBody.getPosition());
     }
 
+    Vec3d Rocket::surfaceVelocity() const
+    {
+        return velocity() - mGroundSpin.cross(position());
+    }
+
     Vec3d Rocket::velocity() const
     {
         return fromCyclone(mBody.getLinearVelocity());
@@ -444,11 +455,16 @@ namespace tenth
 
     void Rocket::step(double dt, const SolarSystem& system, double time)
     {
+        const bool wasOnGround = mOnGround;
+        const double speedBefore = surfaceVelocity().length();
         updateReference(system, time);
+        mGroundSpin = bodySpin(system, mReference, time);
+        const Vec3d offset = position();
+        const double height = offset.length() - system.body(mReference).radius;
+        mInAir = height < system.body(mReference).atmosphereHeight;
         updateCourse(dt);
 
         // Gravity pulls every part equally, so it's an acceleration of the whole rocket rather than a force on it
-        const Vec3d offset = position();
         const double distanceSquared = offset.lengthSquared();
         Vec3d gravity;
         if (distanceSquared > 0.0)
@@ -456,7 +472,6 @@ namespace tenth
             gravity = offset.normalized() * (-system.body(mReference).mu / distanceSquared);
         }
         mBody.setAcceleration(toCyclone(gravity));
-        const double height = offset.length() - system.body(mReference).radius;
         mPressure = pressureRatio(system.body(mReference), height);
         steerWithSas();
         swivelEngines(dt);
@@ -472,7 +487,8 @@ namespace tenth
         mBody.setPosition(mBody.getPosition() + toCyclone(toWorld(mVehicle.centerOfMass - oldCenter)));
         applyMass();
 
-        touchGround(dt, system);
+        touchGround(dt, system, time + dt);
+        mTouchdownSpeed = mOnGround && !wasOnGround ? speedBefore : 0.0;
 
         // Once flying, the moment it stops climbing is the top of the climb
         const double climbRate = velocity().dot(position().normalized());
@@ -481,6 +497,24 @@ namespace tenth
             popNoseCones();
         }
         mClimbRate = climbRate;
+    }
+
+    bool Rocket::coast(double dt, const SolarSystem& system, double time, double floor)
+    {
+        const BodyInfo& body = system.body(mReference);
+        Vec3d nextPosition;
+        Vec3d nextVelocity;
+        if (!propagate(position(), velocity(), body.mu, dt, nextPosition, nextVelocity) || nextPosition.length() < body.radius + floor)
+        {
+            return false;
+        }
+        mBody.setPosition(toCyclone(nextPosition));
+        mBody.setLinearVelocity(toCyclone(nextVelocity));
+        mBody.setAngularVelocity({ 0.0, 0.0, 0.0 });
+        mOnGround = false;
+        mClimbRate = nextVelocity.dot(nextPosition.normalized());
+        updateReference(system, time + dt);
+        return true;
     }
 
     double Rocket::reach() const
@@ -569,7 +603,7 @@ namespace tenth
         auto apply = [&](const Vec3d& point, auto&& dragAt)
         {
             const Vec3d arm = toWorld(point - mVehicle.centerOfMass);
-            const Vec3d worldVelocity = velocity() + spinNow.cross(arm);
+            const Vec3d worldVelocity = velocity() + spinNow.cross(arm) - mGroundSpin.cross(centre + arm); // through the turning air
             const Vec3d localVelocity = fromCyclone(mBody.getDirectionInLocalSpace(toCyclone(worldVelocity)));
             Vec3d force = toWorld(dragAt(localVelocity));
             if (force.lengthSquared() == 0.0)
@@ -724,9 +758,10 @@ namespace tenth
 
     // Every outline point at or under the surface becomes a contact, so the rocket rests on whatever touches and
     // tips about it when its weight hangs past the edge
-    void Rocket::touchGround(double dt, const SolarSystem& system)
+    void Rocket::touchGround(double dt, const SolarSystem& system, double time)
     {
         const double radius = system.body(mReference).radius;
+        const BodyAxes axes = bodyAxes(system, mReference, time);
         mContacts.clear();
         for (const Vec3d& part : mVehicle.outline)
         {
@@ -743,13 +778,13 @@ namespace tenth
             // Over the pad its surface stands in for the ground, unless the point is already below the ground
             if (mPad.body == mReference && mPad.height > 0.0)
             {
-                const Vec3d onPad = mPad.frame.toLocal(point);
+                const Vec3d onPad = mPad.frame.toLocal(axes.toBody(point));
                 const double top = mPad.heightAt(onPad.x, onPad.z);
                 if (top > 0.0 && onPad.y > -TOUCH_DISTANCE)
                 {
                     const Vec3d facing = mPad.normalAt(onPad.x, onPad.z);
                     depth = (top - onPad.y) * facing.y;
-                    normal = mPad.frame.toBody(facing);
+                    normal = axes.fromBody(mPad.frame.toBody(facing));
                 }
             }
             if (depth < -TOUCH_DISTANCE)
@@ -769,7 +804,13 @@ namespace tenth
         mOnGround = !mContacts.empty();
         if (mOnGround)
         {
+            // Worked out as seen from the turning ground, so resting on it carries the rocket round with it
+            const Vec3d carried = mGroundSpin.cross(position());
+            mBody.setLinearVelocity(mBody.getLinearVelocity() - toCyclone(carried));
+            mBody.setAngularVelocity(mBody.getAngularVelocity() - toCyclone(mGroundSpin));
             mResolver.resolveContacts(mContacts.data(), (unsigned)mContacts.size(), dt);
+            mBody.setLinearVelocity(mBody.getLinearVelocity() + toCyclone(carried));
+            mBody.setAngularVelocity(mBody.getAngularVelocity() + toCyclone(mGroundSpin));
         }
     }
 }

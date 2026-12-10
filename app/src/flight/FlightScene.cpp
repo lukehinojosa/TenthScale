@@ -14,7 +14,10 @@
 
 #include "flight/Aerodynamics.h"
 #include "flight/Atmosphere.h"
+#include "flight/FillLight.h"
 #include "flight/PartDrawing.h"
+#include "flight/PartShader.h"
+#include "flight/Scatter.h"
 #include "flight/StageSymbol.h"
 #include "shared/SceneNames.h"
 
@@ -45,11 +48,28 @@ namespace tenth
         constexpr Color FLAME_COLOR = { 255, 170, 60, 200 };
         constexpr Color FLAME_CORE_COLOR = { 255, 240, 200, 230 };
         constexpr float FLAME_LENGTH = 6.0f; // metres at full throttle in vacuum, per metre of nozzle width
+        constexpr Color FLAME_LIGHT = { 255, 168, 90, 255 };
+        constexpr double FLAME_BRIGHTNESS = 3.0;
+        constexpr double FLAME_REACH = 40.0; // metres an idling engine lights round it
+        constexpr double FLAME_REACH_PER_METRE = 30.0; // more for each metre of the widest nozzle at full throttle
+        constexpr Vector3 HIGH_SUN = { 1.0f, 0.97f, 0.92f };
+        constexpr Vector3 LOW_SUN = { 1.0f, 0.55f, 0.3f };
+        constexpr Vector3 DAY_SKY = { 0.55f, 0.7f, 1.0f };
+        constexpr double DAY_SKY_LIGHT = 0.4;
+        constexpr Vector3 NIGHT_SKY_LIGHT = { 0.6f, 0.68f, 0.85f };
+        constexpr double SPACE_LIGHT = 0.03; // a little light everywhere, so a shaded side is never lost to black
+        constexpr Vector3 EARTH_GROUND = { 0.3f, 0.32f, 0.26f };
+        constexpr Vector3 BARE_GROUND = { 0.32f, 0.31f, 0.3f };
         constexpr Color CANOPY_COLOR = { 240, 120, 40, 255 };
         constexpr Color CANOPY_STRIPE_COLOR = { 245, 245, 240, 255 };
         constexpr Color FLASH_COLOR = { 255, 240, 190, 255 };
         constexpr Color SPARK_COLOR = { 255, 190, 80, 255 };
         constexpr Color SMOKE_COLOR = { 200, 200, 205, 255 };
+        constexpr Color FIRE_COLOR = { 255, 140, 40, 235 };
+        constexpr Color DEEP_FIRE_COLOR = { 230, 70, 20, 235 };
+        constexpr Color CRASH_SMOKE_COLOR = { 55, 52, 50, 210 };
+        constexpr double CRASH_SPEED = 10.0; // m/s; hitting the ground faster than this destroys a rocket or a dropped piece
+        constexpr ImVec2 CRASH_SIZE = { 320.0f, 112.0f };
         constexpr int SPARK_COUNT = 30; // for a decoupler; smaller charges make fewer
         constexpr int SMOKE_COUNT = 14;
         constexpr float CAMERA_EASE = 2.5f; // per second: how quickly the camera closes the gap to its new framing
@@ -59,6 +79,8 @@ namespace tenth
         constexpr double THROTTLE_RATE = 0.5; // share of full throttle per second while Shift or Ctrl is held
         constexpr double WARP_BUDGET = 0.5; // share of each tick's real time time warp may spend on physics
         constexpr double FUEL_WARNING = 10.0; // seconds of fuel left in a burning section below which warp holds at 1x
+        constexpr double RAILS_HOP = 20.0; // seconds of orbit per hop on rails, short enough not to skip a sphere of influence
+        constexpr double RAILS_FLOOR = 10.0e3; // metres above the ground, or the top of the air if higher, kept clear on rails
 
         constexpr float HUD_MARGIN = 12.0f;
         constexpr ImU32 HUD_PANEL = IM_COL32(14, 20, 28, 225);
@@ -82,7 +104,7 @@ namespace tenth
         constexpr float ARC_RADIUS = 150.0f; // the throttle and climb rate arcs either side of the ball
         constexpr float ARC_WIDTH = 14.0f;
         constexpr ImVec2 ORBIT_STRIP_SIZE = { 340.0f, 50.0f };
-        constexpr ImVec2 CLOCK_SIZE = { 300.0f, 80.0f };
+        constexpr ImVec2 CLOCK_SIZE = { 340.0f, 80.0f };
         constexpr ImVec2 GAME_VIEW_SIZE = { 104.0f, 52.0f };
         constexpr float PAUSE_RADIUS = 15.0f;
         constexpr float WARP_ARROW = 7.0f; // half the height of each time warp arrow
@@ -502,6 +524,10 @@ namespace tenth
         mPlanet.init(site, earth.radius, earth.atmosphereHeight, GROUND_COLOR);
         mGlobes.init(mSolarSystem);
         mMap.init(mSolarSystem);
+        mLighting.init(0);
+        mLighting.specularStrength = 0.25f;
+        mLighting.shininess = 24.0f;
+        mParts.init();
     }
 
     void FlightScene::onUnload()
@@ -509,6 +535,8 @@ namespace tenth
         mSky.unload();
         mPlanet.unload();
         mGlobes.unload();
+        mLighting.unload();
+        mParts.unload();
     }
 
     // The rocket rolls out as built and stands on top of pad 39A with its tanks full
@@ -522,6 +550,7 @@ namespace tenth
         mWarp.setPaused(false);
         mGForce = 1.0;
         mLaunched = false;
+        mCrashed = false;
         mDebris.clear();
         mPuffs.clear();
         mMapOpen = false;
@@ -529,16 +558,18 @@ namespace tenth
         mTarget = NO_BODY;
         mRocket.clearTarget();
         const Vec3d site = SurfaceFrame::direction(PAD_LATITUDE, PAD_LONGITUDE);
-        mPad = SurfaceFrame::below(site, radius);
         mLaunchPad.body = earth;
-        mLaunchPad.frame = mPad;
+        mLaunchPad.frame = SurfaceFrame::below(site, radius);
+        mPad = padNow(); // the scene's axes, standing on the pad as the flight starts
         mLaunchPad.halfWidth = PAD_WIDTH * 0.5;
         mLaunchPad.halfLength = PAD_LENGTH * 0.5;
         mLaunchPad.height = PAD_HEIGHT;
         mLaunchPad.skirt = PAD_HEIGHT * PAD_SLOPE;
         mRocket.setVehicle(vehicle);
         mRocket.setPad(mLaunchPad);
-        mRocket.place(earth, site * (radius + PAD_HEIGHT + vehicle.groundClearance), {});
+        const Vec3d standing = padNow().origin.normalized() * (radius + PAD_HEIGHT + vehicle.groundClearance);
+        mRocket.place(earth, standing, surfaceVelocity(mSolarSystem, earth, mTime, standing), bodySpin(mSolarSystem, earth, mTime));
+        mCameraTime = mTime;
 
         mPreviousNear = rlGetCullDistanceNear();
         mPreviousFar = rlGetCullDistanceFar();
@@ -568,6 +599,15 @@ namespace tenth
         {
             return;
         }
+        mWarp.setRailsAllowed(!mCrashed && canCoastOnRails());
+        if (mWarp.onRails())
+        {
+            if (!mWarp.paused())
+            {
+                coastOnRails(dt * mWarp.rate());
+            }
+            return;
+        }
         // A tank about to run dry holds time at 1x until it's empty, so staging isn't missed at speed
         mWarp.run(
             [&]
@@ -584,10 +624,22 @@ namespace tenth
 
     void FlightScene::stepPhysics(double dt)
     {
+        // After a crash the wreckage is gone, but the smoke and any falling pieces carry on
+        if (mCrashed)
+        {
+            updateDebris(dt);
+            updateEffects(dt);
+            mTime += dt;
+            return;
+        }
         const Vec3d before = mRocket.velocity();
         const BodyId reference = mRocket.reference();
         updateTarget();
         mRocket.step(dt, mSolarSystem, mTime);
+        if (mRocket.touchdownSpeed() > CRASH_SPEED)
+        {
+            crash();
+        }
         collectDropped();
         updateDebris(dt);
         updateEffects(dt);
@@ -603,7 +655,7 @@ namespace tenth
         }
 
         // What the crew feels is the change in velocity gravity alone wouldn't have made, along the rocket
-        if (mRocket.reference() == reference)
+        if (mRocket.reference() == reference && !mCrashed)
         {
             const Vec3d position = mRocket.position();
             const double distance = position.length();
@@ -613,6 +665,38 @@ namespace tenth
             mGForce += (gForce - mGForce) * std::min(1.0, dt * G_FORCE_SMOOTHING);
         }
         mTime += dt;
+    }
+
+    void FlightScene::coastOnRails(double seconds)
+    {
+        mDebris.clear();
+        mPuffs.clear();
+        mGForce = 0.0;
+        double left = seconds;
+        while (left > 0.0)
+        {
+            const double hop = std::min(left, RAILS_HOP);
+            if (!mRocket.coast(hop, mSolarSystem, mTime, railsFloor()))
+            {
+                mWarp.setLevel(TimeWarp::RAILS_LEVEL - 1);
+                return;
+            }
+            mTime += hop;
+            left -= hop;
+        }
+    }
+
+    bool FlightScene::canCoastOnRails() const
+    {
+        const double height = mRocket.position().length() - mSolarSystem.body(mRocket.reference()).radius;
+        const bool steering = mRocket.steering().lengthSquared() > 0.0;
+        const bool burning = !std::isinf(secondsOfFuel(mRocket.vehicle(), mRocket.pressure()));
+        return !mRocket.onGround() && !burning && !steering && height > railsFloor();
+    }
+
+    double FlightScene::railsFloor() const
+    {
+        return std::max(RAILS_FLOOR, mSolarSystem.body(mRocket.reference()).atmosphereHeight);
     }
 
     void FlightScene::collectDropped()
@@ -706,7 +790,8 @@ namespace tenth
         for (Puff& puff : mPuffs)
         {
             const double distanceSquared = puff.position.lengthSquared();
-            const Vec3d gravity = distanceSquared > 0.0 ? puff.position.normalized() * (-mu / distanceSquared) : Vec3d{};
+            const bool falls = distanceSquared > 0.0 && !puff.weightless;
+            const Vec3d gravity = falls ? puff.position.normalized() * (-mu / distanceSquared) : Vec3d{};
             puff.drift += gravity * dt;
             puff.velocity = puff.drift + (puff.velocity + gravity * dt - puff.drift) * std::exp(-puff.fade * dt);
             puff.position += puff.velocity * dt;
@@ -743,23 +828,119 @@ namespace tenth
         for (Debris& debris : mDebris)
         {
             debris.rocket.step(dt, mSolarSystem, mTime);
-            const bool still = debris.rocket.onGround() && debris.rocket.velocity().length() < 0.5;
+            const bool still = debris.rocket.onGround() && debris.rocket.surfaceVelocity().length() < 0.5;
             debris.settledTime = still ? debris.settledTime + dt : 0.0;
+            if (debris.rocket.touchdownSpeed() > CRASH_SPEED)
+            {
+                const RocketDesign& design = debris.rocket.vehicle().design;
+                explode(debris.rocket.position(), design.highestPoint() - design.lowestPoint());
+            }
         }
         std::erase_if(mDebris,
                       [this](const Debris& debris)
                       {
                           const bool far = debris.rocket.reference() != mRocket.reference() ||
                                            (debris.rocket.position() - mRocket.position()).length() > DEBRIS_RANGE;
-                          return far || debris.settledTime > DEBRIS_SETTLE_TIME;
+                          const bool wrecked = debris.rocket.touchdownSpeed() > CRASH_SPEED;
+                          return far || wrecked || debris.settledTime > DEBRIS_SETTLE_TIME;
                       });
+    }
+
+    void FlightScene::crash()
+    {
+        mCrashed = true;
+        mCrashSpeed = mRocket.touchdownSpeed();
+        mRocket.setThrottle(0.0);
+        mRocket.setSas(SasMode::Off);
+        mWarp.stop();
+        mGForce = 0.0;
+        const RocketDesign& design = mRocket.vehicle().design;
+        explode(mRocket.position(), design.highestPoint() - design.lowestPoint());
+
+        // The wreck is gone, so the instruments read it as still where it hit
+        const BodyId around = mRocket.reference();
+        mRocket.place(around, mRocket.position(), surfaceVelocity(mSolarSystem, around, mTime, mRocket.position()), bodySpin(mSolarSystem, around, mTime));
+    }
+
+    // A flash, then rolling fireballs that rise and fade into a column of dark smoke, with burning bits thrown wide
+    void FlightScene::explode(const Vec3d& site, double size)
+    {
+        std::uniform_real_distribution<double> unit(0.0, 1.0);
+        auto between = [&](double low, double high)
+        {
+            return low + (high - low) * unit(mRandom);
+        };
+        auto anyWay = [&]()
+        {
+            Vec3d way{ between(-1.0, 1.0), between(-1.0, 1.0), between(-1.0, 1.0) };
+            return way.lengthSquared() > 1e-6 ? way.normalized() : Vec3d{ 0.0, 1.0, 0.0 };
+        };
+        size = std::max(size, 4.0);
+        const Vec3d up = site.normalized();
+        const Vec3d centre = site + up * (size * 0.15);
+        const Vec3d carried = surfaceVelocity(mSolarSystem, mRocket.reference(), mTime, site); // the air it rises in turns with the ground
+
+        Puff flash;
+        flash.position = centre;
+        flash.velocity = carried;
+        flash.drift = carried;
+        flash.life = 0.3;
+        flash.radius = (float)(size * 0.2);
+        flash.growth = (float)(size * 2.0);
+        flash.color = FLASH_COLOR;
+        flash.weightless = true;
+        mPuffs.push_back(flash);
+
+        for (int i = 0; i < 18; i++)
+        {
+            Puff fire;
+            const Vec3d out = (anyWay() + up * 0.6).normalized();
+            fire.position = centre + out * (size * between(0.0, 0.3));
+            fire.velocity = carried + out * (size * between(0.5, 1.2));
+            fire.drift = carried + up * between(2.0, 5.0);
+            fire.fade = 3.0;
+            fire.life = between(0.8, 1.6);
+            fire.radius = (float)(size * between(0.08, 0.14));
+            fire.growth = (float)(size * between(0.2, 0.35));
+            fire.color = i % 3 == 0 ? DEEP_FIRE_COLOR : FIRE_COLOR;
+            fire.weightless = true;
+            mPuffs.push_back(fire);
+        }
+        for (int i = 0; i < 22; i++)
+        {
+            Puff smoke;
+            const Vec3d out = (anyWay() + up * 0.8).normalized();
+            smoke.position = centre + out * (size * between(0.0, 0.25));
+            smoke.velocity = carried + out * (size * between(0.2, 0.5));
+            smoke.drift = carried + up * between(3.0, 7.0);
+            smoke.fade = 1.5;
+            smoke.life = between(3.0, 5.0);
+            smoke.radius = (float)(size * between(0.1, 0.18));
+            smoke.growth = (float)(size * between(0.15, 0.25));
+            smoke.color = CRASH_SMOKE_COLOR;
+            smoke.weightless = true;
+            mPuffs.push_back(smoke);
+        }
+        for (int i = 0; i < 60; i++)
+        {
+            Puff spark;
+            const Vec3d out = (anyWay() + up * 0.7).normalized();
+            spark.position = centre;
+            spark.velocity = carried + out * (size * between(1.0, 3.0));
+            spark.drift = carried;
+            spark.fade = 0.4;
+            spark.life = between(1.0, 2.5);
+            spark.radius = (float)(size * between(0.01, 0.025));
+            spark.color = SPARK_COLOR;
+            mPuffs.push_back(spark);
+        }
     }
 
     // The camera circles the middle of the rocket and never dips below the ground under it
     void FlightScene::onUpdate(double frameDt, double /*alpha*/)
     {
         // Shift and Ctrl ease the throttle up and down; Z opens it fully and X cuts it
-        if (ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard)
+        if (!mCrashed && (ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureKeyboard))
         {
             const double ease = (double)(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) -
                                 (double)(IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL));
@@ -818,13 +999,18 @@ namespace tenth
         updateTarget();
         mSun = sunDirection();
 
-        // A body without its own planet drawing gets a fine patch of ground under the rocket, rebuilt as it moves on
+        // Every body gets a fine patch of ground under the rocket, rebuilt as it moves on
         const BodyId around = mRocket.reference();
-        if (!mGlobes.usesPlanet(around))
+        const double bodyRadius = mSolarSystem.body(around).radius;
+        const Vec3d under = bodyAxes(mSolarSystem, around, mTime).toBody(mRocket.position());
+        const double slack = std::max(GROUND_SLACK, 0.25 * (under.length() - bodyRadius));
+        if (mGlobes.usesPlanet(around))
         {
-            const double radius = mSolarSystem.body(around).radius;
-            const Vec3d under = bodyAxes(mSolarSystem, around, mTime).toBody(mRocket.position());
-            mGlobes.placeGround(around, under, radius, std::max(GROUND_SLACK, 0.25 * (under.length() - radius)));
+            mPlanet.follow(under, slack);
+        }
+        else
+        {
+            mGlobes.placeGround(around, under, bodyRadius, slack);
         }
 
         const Vehicle& vehicle = mRocket.vehicle();
@@ -836,6 +1022,17 @@ namespace tenth
                    mFocus.z + (target.z - mFocus.z) * follow };
         // The orbit's up turns with the rocket's own up as it travels round the planet, so the camera keeps circling
         // above the ground wherever it is. Turning by the least amount each frame keeps the view steady over the poles.
+        // In the air the camera turns with the ground below, so the pad and the landscape hold still in view
+        const BodyId spinning = mRocket.reference();
+        const Vec3d groundSpin = bodySpin(mSolarSystem, spinning, mTime);
+        const double turnRate = groundSpin.length();
+        if (turnRate > 0.0 && mRocket.altitude(mSolarSystem) < mSolarSystem.body(spinning).atmosphereHeight)
+        {
+            const Vector3 axis = toRaylib(mPad.rotate(groundSpin / turnRate));
+            const Quaternion turned = QuaternionFromAxisAngle(axis, (float)(turnRate * (mTime - mCameraTime)));
+            mOrbit.frame = QuaternionNormalize(QuaternionMultiply(turned, mOrbit.frame));
+        }
+        mCameraTime = mTime;
         const Vector3 up = toRaylib(mPad.rotate(mRocket.position().normalized()));
         const Vector3 orbitUp = Vector3RotateByQuaternion({ 0.0f, 1.0f, 0.0f }, mOrbit.frame);
         mOrbit.frame = QuaternionNormalize(QuaternionMultiply(QuaternionFromVector3ToVector3(orbitUp, up), mOrbit.frame));
@@ -848,7 +1045,7 @@ namespace tenth
         // The ground right under the rocket, or the pad's top, since far downrange the planet curves away below it
         const BodyInfo& body = mSolarSystem.body(mRocket.reference());
         const double radius = body.radius;
-        const Vec3d over = mPad.toLocal(mRocket.position());
+        const Vec3d over = padNow().toLocal(mRocket.position());
 
         // Out of the air the camera can turn all the way round the rocket, since there's no ground nearby to stay above
         const double space = std::max(body.atmosphereHeight, radius * FREE_LOOK_SHARE);
@@ -904,6 +1101,99 @@ namespace tenth
             return toRaylib(mPad.rotate({ 0.0, 1.0, 0.0 }));
         }
         return toRaylib(mPad.rotate(toward.normalized()));
+    }
+
+    Vector3 FlightScene::fillFrom(BodyId id) const
+    {
+        const FillLight fill = fillLight(mSolarSystem, id, mTime);
+        return toRaylib(mPad.rotate(fill.direction * fill.strength));
+    }
+
+    Matrix FlightScene::rocketFacing(const Rocket& rocket) const
+    {
+        const Vector3 x = toRaylib(mPad.rotate(rocket.toWorld({ 1.0, 0.0, 0.0 })));
+        const Vector3 y = toRaylib(mPad.rotate(rocket.toWorld({ 0.0, 1.0, 0.0 })));
+        const Vector3 z = toRaylib(mPad.rotate(rocket.toWorld({ 0.0, 0.0, 1.0 })));
+        const Vector3 at = toScene(rocket.position());
+        return { x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z, 0.0f, 0.0f, 0.0f, 1.0f };
+    }
+
+    std::vector<engine::PointLight> FlightScene::flameLights() const
+    {
+        const Vehicle& vehicle = mRocket.vehicle();
+        if (mCrashed || vehicle.throttle <= 0.0)
+        {
+            return {};
+        }
+        Vec3d sum;
+        double widest = 0.0;
+        int burning = 0;
+        for (PartIndex i = 0; i < vehicle.design.partCount(); i++)
+        {
+            if (!isBurning(vehicle, i))
+            {
+                continue;
+            }
+            const PlacedPart& placed = vehicle.design.part(i);
+            const Vec3d back = -thrustDirection(vehicle, i);
+            const double width = placed.shape.bottomDiameter;
+            sum += gimbalPivot(vehicle, i) - vehicle.centerOfMass + back * (placed.shape.height + width * FLAME_LENGTH * 0.3);
+            widest = std::max(widest, width);
+            burning++;
+        }
+        if (burning == 0)
+        {
+            return {};
+        }
+        const Vector3 local = toRaylib(sum / burning);
+        engine::PointLight light;
+        light.position = Vector3Transform(local, rocketFacing(mRocket));
+        light.color = FLAME_LIGHT;
+        light.intensity = (float)(FLAME_BRIGHTNESS * vehicle.throttle * std::sqrt((double)std::min(burning, 4)));
+        light.range = (float)(FLAME_REACH + FLAME_REACH_PER_METRE * widest * vehicle.throttle);
+        return { light };
+    }
+
+    void FlightScene::lightScene()
+    {
+        const BodyId reference = mRocket.reference();
+        const BodyInfo& body = mSolarSystem.body(reference);
+        const Vector3 sun = Vector3Normalize(sunFrom(reference));
+        const Vec3d offset = mRocket.position();
+        const double distance = std::max(offset.length(), body.radius);
+        const Vector3 up = toRaylib(mPad.rotate(offset / distance));
+        const bool air = body.atmosphereHeight > 0.0;
+
+        // The Sun sets below the horizon, which dips lower the higher the rocket climbs, reddening through the air
+        const double dip = -std::sqrt(std::max(0.0, 1.0 - (body.radius / distance) * (body.radius / distance)));
+        const double elevation = Vector3DotProduct(up, sun);
+        const double seen = scatter::smoothstep(dip - 0.02, dip + (air ? 0.15 : 0.02), elevation);
+        const double low = air ? 1.0 - scatter::smoothstep(dip, dip + 0.3, elevation) : 0.0;
+        const Vector3 sunColor = Vector3Lerp(HIGH_SUN, LOW_SUN, (float)low);
+        mLighting.sun.direction = sun;
+        mLighting.sun.color = { (unsigned char)(sunColor.x * 255.0f), (unsigned char)(sunColor.y * 255.0f), (unsigned char)(sunColor.z * 255.0f), 255 };
+        mLighting.sun.intensity = (float)seen;
+
+        // By day the blue sky lights the shaded side; by night only the stars and the neighbour's glow do
+        const FillLight fill = fillLight(mSolarSystem, reference, mTime);
+        const double inAir = air ? 1.0 - scatter::smoothstep(0.0, body.atmosphereHeight, distance - body.radius) : 0.0;
+        const Vector3 ambient = Vector3Add(Vector3Scale(DAY_SKY, (float)(DAY_SKY_LIGHT * seen * inAir)),
+                                           Vector3Scale(NIGHT_SKY_LIGHT, (float)(SPACE_LIGHT + SKY_FILL + fill.strength)));
+        const float strongest = std::max({ ambient.x, ambient.y, ambient.z, 1e-4f });
+        mLighting.ambient = strongest;
+        mLighting.ambientColor = { (unsigned char)(ambient.x / strongest * 255.0f), (unsigned char)(ambient.y / strongest * 255.0f),
+                                   (unsigned char)(ambient.z / strongest * 255.0f), 255 };
+        mLighting.pointLights = flameLights();
+        mLighting.apply(getCamera());
+
+        // The sky the metal mirrors above, and the ground below lit by the same Sun and sky
+        const Vector3 sky = Vector3Add(Vector3Scale(DAY_SKY, (float)(seen * inAir)),
+                                       Vector3Scale(NIGHT_SKY_LIGHT, (float)(SKY_FILL + fill.strength) * 0.5f));
+        const Vector3 groundTint = air ? EARTH_GROUND : BARE_GROUND;
+        const float groundLight = (float)(seen * std::max(elevation, 0.0)) + strongest;
+        mSurroundings.up = up;
+        mSurroundings.sky = sky;
+        mSurroundings.ground = Vector3Scale(Vector3Multiply(groundTint, sunColor), groundLight);
     }
 
     void FlightScene::toggleMap()
@@ -1038,12 +1328,17 @@ namespace tenth
             rlDisableDepthTest();
             if (mGlobes.usesPlanet(id))
             {
-                // Only the body the rocket is around gets its patch of ground near the pad
+                // Only the body the rocket is around gets its patch of ground under it
                 PlanetSurface::View view;
-                view.axes = mPad;
+                view.axes = toBodyFrame(mPad, bodyAxes(mSolarSystem, id, mTime));
                 view.centre = toScene(centre);
                 view.camera = camera;
                 view.sun = sun;
+                view.fill = fillFrom(id);
+                if (id == reference)
+                {
+                    view.flames = flameLights();
+                }
                 view.cameraHeight = (eye - centre).length() - info.radius;
                 view.ground = id == reference;
                 mPlanet.draw(view);
@@ -1055,14 +1350,14 @@ namespace tenth
                 return mPad.rotate(axes.fromBody(v));
             };
             const double r = info.radius;
-            mGlobes.drawGlobe(id, placedMatrix(turn({ r, 0.0, 0.0 }), turn({ 0.0, r, 0.0 }), turn({ 0.0, 0.0, r }), toScene(centre)), sun);
+            mGlobes.drawGlobe(id, placedMatrix(turn({ r, 0.0, 0.0 }), turn({ 0.0, r, 0.0 }), turn({ 0.0, 0.0, r }), toScene(centre)), sun, fillFrom(id));
             if (id == reference && mGlobes.groundBody() == id)
             {
                 // The patch under the rocket covers the coarse sphere, and the rocket and everything after it can stand on it
                 rlEnableDepthTest();
                 const SurfaceFrame& site = mGlobes.groundSite();
                 const Vector3 at = toScene(axes.fromBody(site.origin));
-                mGlobes.drawGround(placedMatrix(turn(site.east), turn(site.up), turn(site.south), at), sun);
+                mGlobes.drawGround(placedMatrix(turn(site.east), turn(site.up), turn(site.south), at), sun, fillFrom(id));
             }
         }
         rlEnableDepthTest();
@@ -1078,26 +1373,32 @@ namespace tenth
         {
             return;
         }
-        const Vector3 pad = toScene(mPad.origin);
+        // Drawn in the pad's own axes, carried round to wherever the turning ground has taken it
+        const SurfaceFrame now = padNow();
+        const Vector3 at = toScene(now.origin);
+        const Matrix carried = placedMatrix(mPad.rotate(now.east), mPad.rotate(now.up), mPad.rotate(now.south), at);
+        rlDrawRenderBatchActive();
+        rlPushMatrix();
+        rlMultMatrixf(MatrixToFloat(carried));
+        const Vector3 pad = { 0.0f, 0.0f, 0.0f };
         const float height = (float)mLaunchPad.height;
         const float halfWidth = (float)mLaunchPad.halfWidth;
         const float halfLength = (float)mLaunchPad.halfLength;
         const float footWidth = halfWidth + (float)mLaunchPad.skirt;
         const float footLength = halfLength + (float)mLaunchPad.skirt;
 
-        // Corners going round, each sloped side shaded by how squarely it faces the sun
+        // Corners going round, each sloped side facing out for the light
         const Vector3 top[4] = { pad + Vector3{ -halfWidth, height, -halfLength }, pad + Vector3{ -halfWidth, height, halfLength },
                                  pad + Vector3{ halfWidth, height, halfLength }, pad + Vector3{ halfWidth, height, -halfLength } };
         const Vector3 foot[4] = { pad + Vector3{ -footWidth, -PAD_BURY, -footLength }, pad + Vector3{ -footWidth, -PAD_BURY, footLength },
                                   pad + Vector3{ footWidth, -PAD_BURY, footLength }, pad + Vector3{ footWidth, -PAD_BURY, -footLength } };
-        const Vector3 sun = Vector3Normalize(mSun);
         for (int i = 0; i < 4; i++)
         {
             const int j = (i + 1) % 4;
             const Vector3 facing = Vector3Normalize(Vector3CrossProduct(foot[j] - foot[i], top[j] - foot[i]));
-            const Color side = ColorBrightness(PAD_SIDE_COLOR, 0.35f * std::max(Vector3DotProduct(facing, sun), 0.0f) - 0.25f);
-            DrawTriangle3D(foot[i], foot[j], top[j], side);
-            DrawTriangle3D(foot[i], top[j], top[i], side);
+            rlNormal3f(facing.x, facing.y, facing.z);
+            DrawTriangle3D(foot[i], foot[j], top[j], PAD_SIDE_COLOR);
+            DrawTriangle3D(foot[i], top[j], top[i], PAD_SIDE_COLOR);
         }
         const Vector3 lift = { 0.0f, PAD_LIFT, 0.0f };
         for (int i = 0; i < 4; i++)
@@ -1108,6 +1409,7 @@ namespace tenth
         // The flame trench's cover runs north to south under the rocket. The concrete is laid round it rather than
         // under it, so the two never overlap to flicker against each other.
         const Vector3 deck = pad + Vector3{ 0.0f, height, 0.0f };
+        rlNormal3f(0.0f, 1.0f, 0.0f);
         const float trenchX = TRENCH_WIDTH * 0.5f;
         const float trenchZ = TRENCH_LENGTH * 0.5f;
         const auto slab = [&](float x0, float z0, float x1, float z1, Color color)
@@ -1126,6 +1428,13 @@ namespace tenth
         const Vector3 tower = deck + Vector3{ TOWER_POSITION.x, towerHeight * 0.5f, TOWER_POSITION.z };
         DrawCube(tower, TOWER_WIDTH, towerHeight, TOWER_WIDTH, TOWER_COLOR);
         DrawCubeWires(tower, TOWER_WIDTH, towerHeight, TOWER_WIDTH, ColorBrightness(TOWER_COLOR, -0.5f));
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
+    }
+
+    SurfaceFrame FlightScene::padNow() const
+    {
+        return fromBodyFrame(mLaunchPad.frame, bodyAxes(mSolarSystem, mLaunchPad.body, mTime));
     }
 
     void FlightScene::onDraw3D()
@@ -1136,12 +1445,29 @@ namespace tenth
             return;
         }
         drawGround();
-        drawPad();
 
-        drawRocket(mRocket);
+        // The rocket and pad are lit by the Sun, the sky, and the engines; the flames and smoke glow by themselves
+        lightScene();
+        rlDrawRenderBatchActive();
+        BeginShaderMode(mLighting.getBatchShader());
+        drawPad();
+        EndShaderMode();
+        mParts.begin(mLighting, getCamera(), mSurroundings);
+        if (!mCrashed)
+        {
+            drawRocket(mRocket);
+        }
         for (const Debris& debris : mDebris)
         {
             drawRocket(debris.rocket);
+        }
+        mParts.end();
+        if (!mCrashed)
+        {
+            rlPushMatrix();
+            rlMultMatrixf(MatrixToFloat(rocketFacing(mRocket)));
+            drawFlames(mRocket);
+            rlPopMatrix();
         }
         drawEffects();
     }
@@ -1149,15 +1475,9 @@ namespace tenth
     // The flying rocket's center of mass is the scene's origin, so pieces are drawn where they sit from it
     void FlightScene::drawRocket(const Rocket& rocket) const
     {
-        const Vector3 x = toRaylib(mPad.rotate(rocket.toWorld({ 1.0, 0.0, 0.0 })));
-        const Vector3 y = toRaylib(mPad.rotate(rocket.toWorld({ 0.0, 1.0, 0.0 })));
-        const Vector3 z = toRaylib(mPad.rotate(rocket.toWorld({ 0.0, 0.0, 1.0 })));
-        const Vector3 at = toScene(rocket.position());
-        const Matrix facing = { x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z, 0.0f, 0.0f, 0.0f, 1.0f };
         rlPushMatrix();
-        rlMultMatrixf(MatrixToFloat(facing));
+        rlMultMatrixf(MatrixToFloat(rocketFacing(rocket)));
         drawDesign(rocket.vehicle().design, toRaylib(-rocket.vehicle().centerOfMass), &rocket.vehicle().gimbal);
-        drawFlames(rocket);
         drawParachutes(rocket);
         rlPopMatrix();
     }
@@ -1205,8 +1525,8 @@ namespace tenth
             const PlacedPart& placed = vehicle.design.part(i);
             const Vec3d anchor = placed.position - vehicle.centerOfMass + Vec3d{ 0.0, placed.shape.height * 0.5, 0.0 };
             const Vec3d up = rocket.position().normalized();
-            const double speed = rocket.velocity().length();
-            Vec3d trailing = speed > 0.0 ? rocket.velocity() * (-1.0 / std::max(speed, 5.0)) : Vec3d{};
+            const double speed = rocket.surfaceVelocity().length();
+            Vec3d trailing = speed > 0.0 ? rocket.surfaceVelocity() * (-1.0 / std::max(speed, 5.0)) : Vec3d{};
             trailing -= up * std::min(0.0, trailing.dot(up));
             const Vec3d out = rocket.toLocal((trailing + up * 0.5).normalized());
             const Vec3d helper = std::abs(out.x) < 0.9 ? Vec3d{ 1.0, 0.0, 0.0 } : Vec3d{ 0.0, 0.0, 1.0 };
@@ -1215,9 +1535,9 @@ namespace tenth
             const double radius = PARACHUTE_DIAMETER * 0.5 * std::sqrt(vehicle.canopy[i]);
             const Vec3d rim = anchor + out * PARACHUTE_RISE;
             const Vec3d crown = rim + out * (radius * 0.35);
-            DrawCylinderEx(toRaylib(rim), toRaylib(crown), (float)radius, (float)(radius * 0.75), 16, CANOPY_COLOR);
-            DrawCylinderEx(toRaylib(crown), toRaylib(crown + out * (radius * 0.25)), (float)(radius * 0.75), (float)(radius * 0.2), 16,
-                           CANOPY_STRIPE_COLOR);
+            drawSolidCone(toRaylib(rim), toRaylib(crown), (float)radius, (float)(radius * 0.75), 16, CANOPY_COLOR);
+            drawSolidCone(toRaylib(crown), toRaylib(crown + out * (radius * 0.25)), (float)(radius * 0.75), (float)(radius * 0.2), 16,
+                          CANOPY_STRIPE_COLOR);
             for (int line = 0; line < 8; line++)
             {
                 const double angle = 2.0 * std::numbers::pi * line / 8.0;
@@ -1245,6 +1565,40 @@ namespace tenth
         drawGForce();
         drawStageStack();
         drawGameView();
+        if (mCrashed)
+        {
+            drawCrashed();
+        }
+    }
+
+    // Top middle: what happened, and the ways on from it
+    void FlightScene::drawCrashed()
+    {
+        const ImVec2 min = { ((float)GetScreenWidth() - CRASH_SIZE.x) * 0.5f, (float)GetScreenHeight() * 0.1f };
+        const ImVec2 max = offset(min, CRASH_SIZE.x, CRASH_SIZE.y);
+        ImGui::SetNextWindowPos(min, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(CRASH_SIZE, ImGuiCond_Always);
+        ImGui::Begin("Crashed", nullptr, OVERLAY_FLAGS);
+        ImDrawList* pList = ImGui::GetWindowDrawList();
+        panel(pList, min, max, HUD_RED);
+        textCentred(pList, offset(min, CRASH_SIZE.x * 0.5f, 26.0f), 30.0f, HUD_RED, "CRASHED");
+        char detail[64];
+        std::snprintf(detail, sizeof(detail), "Hit the %s at %.0f m/s", mSolarSystem.body(mRocket.reference()).name.c_str(), mCrashSpeed);
+        textCentred(pList, offset(min, CRASH_SIZE.x * 0.5f, 54.0f), 15.0f, HUD_MUTED, detail);
+
+        const float buttonWidth = 130.0f;
+        ImGui::SetCursorScreenPos(offset(min, CRASH_SIZE.x * 0.5f - buttonWidth - 6.0f, 74.0f));
+        if (ImGui::Button("Try again", { buttonWidth, 0.0f }))
+        {
+            onExit();
+            onEnter();
+        }
+        ImGui::SameLine(0.0f, 12.0f);
+        if (ImGui::Button("Back to assembly##crashed", { buttonWidth, 0.0f }))
+        {
+            switchTo(scenes::BUILD);
+        }
+        ImGui::End();
     }
 
     // Top left: where the rocket is, from the body it's around out to the one that body orbits, and the way back
@@ -1257,7 +1611,7 @@ namespace tenth
         ImGui::Begin("Mission", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoFocusOnAppearing);
-        const char* status = !mLaunched ? "On the launch pad" : mRocket.onGround() ? "On the ground" : "Flying";
+        const char* status = !mLaunched ? "On the launch pad" : (mCrashed ? "Crashed" : (mRocket.onGround() ? "On the ground" : "Flying"));
         if (reference.parent != NO_BODY)
         {
             ImGui::TextUnformatted(mSolarSystem.body(reference.parent).name.c_str());
@@ -1338,7 +1692,7 @@ namespace tenth
         {
             const float left = min.x + 14.0f + WARP_SPACING * i;
             const bool lit = running && i <= mWarp.level();
-            const bool open = mLaunched && (i == 0 || !mWarp.held());
+            const bool open = mLaunched && (i == 0 || !mWarp.held()) && (i < TimeWarp::RAILS_LEVEL || mWarp.railsAllowed());
             const ImU32 ink = !open ? HUD_DIM : (lit ? HUD_GREEN : HUD_MUTED);
             pList->AddTriangleFilled({ left, row - WARP_ARROW }, { left + WARP_ARROW * 1.6f, row }, { left, row + WARP_ARROW }, lit ? ink : HUD_DIM);
             pList->AddTriangle({ left, row - WARP_ARROW }, { left + WARP_ARROW * 1.6f, row }, { left, row + WARP_ARROW }, ink, 1.0f);
@@ -1355,6 +1709,15 @@ namespace tenth
                 if (mWarp.held() && i > 0)
                 {
                     ImGui::SetTooltip("Held at 1x: a burning stage runs dry in under %.0f s", FUEL_WARNING);
+                }
+                else if (i >= TimeWarp::RAILS_LEVEL && !mWarp.railsAllowed())
+                {
+                    ImGui::SetTooltip("%dx on rails: stop burning and steering, and climb %.0f km clear of the ground and air",
+                                      TimeWarp::RATES[i], railsFloor() / 1000.0);
+                }
+                else if (i >= TimeWarp::RAILS_LEVEL)
+                {
+                    ImGui::SetTooltip("%dx on rails: the rocket follows its orbit until something changes it", TimeWarp::RATES[i]);
                 }
                 else
                 {
@@ -1378,7 +1741,7 @@ namespace tenth
         }
         const ImU32 rateInk = mWarp.held() && running ? HUD_ORANGE : (mWarp.rate() > 1 && running ? HUD_YELLOW : HUD_TEXT);
         textRight(pList, max.x - 12.0f, row - 8.0f, 16.0f, rateInk, mWarp.held() && running ? "LOW FUEL  1x" : value);
-        caption(pList, min, max, "TIME WARP");
+        caption(pList, min, max, mWarp.onRails() && running ? "TIME WARP  ON RAILS" : "TIME WARP");
         ImGui::End();
     }
 
@@ -1395,7 +1758,7 @@ namespace tenth
         pList->AddCircleFilled(centre, NAVBALL_BEZEL, HUD_PANEL, 96);
         pList->AddCircle(centre, NAVBALL_BEZEL, HUD_EDGE, 96, 1.5f);
 
-        const SurfaceFrame here = SurfaceFrame::below(mRocket.position(), 1.0);
+        const SurfaceFrame here = SurfaceFrame::below(mRocket.position(), 1.0, bodyAxes(mSolarSystem, mRocket.reference(), mTime).y);
         const Vec3d north = -here.south;
         const double degree = std::numbers::pi / 180.0;
 
@@ -1545,7 +1908,7 @@ namespace tenth
                          return std::abs(mark - heading) > 8.0 ? whole(std::fmod(std::fmod(mark, 360.0) + 360.0, 360.0)) : std::string();
                      });
         }
-        const double speedNow = mRocket.velocity().length();
+        const double speedNow = mRocket.surfaceVelocity().length();
         const double heightNow = std::max(0.0, mRocket.altitude(mSolarSystem));
         drawTape(pList, centre, radius, PI, SIDE_SWEEP, speedNow, tapeStep(speedNow), 5, 0.0, whole);
         const double heightStep = tapeStep(heightNow);
@@ -1634,7 +1997,7 @@ namespace tenth
         text(pList, offset(centre, ARC_RADIUS + 18.0f, 2.0f), 11.0f, HUD_CYAN, "m/s");
 
         // Speed and altitude sit boxed over the sides of the ring
-        const double speed = mRocket.velocity().length();
+        const double speed = mRocket.surfaceVelocity().length();
         std::snprintf(value, sizeof(value), "%.1f", speed);
         sideBox(pList, offset(centre, -100.0f, 0.0f), HUD_YELLOW, "SURFACE", value, "m/s");
         const char* unit = "m";
@@ -1794,7 +2157,8 @@ namespace tenth
     void FlightScene::drawOrbit()
     {
         const BodyInfo& reference = mSolarSystem.body(mRocket.reference());
-        const OrbitInfo orbit = orbitFrom(mRocket.position(), mRocket.velocity(), reference.mu);
+        const Vec3d pole = bodyAxes(mSolarSystem, mRocket.reference(), mTime).y;
+        const OrbitInfo orbit = orbitFrom(mRocket.position(), mRocket.velocity(), reference.mu, pole);
         const ImVec2 min = { HUD_MARGIN, (float)GetScreenHeight() - ORBIT_STRIP_SIZE.y - HUD_MARGIN };
         const ImVec2 max = offset(min, ORBIT_STRIP_SIZE.x, ORBIT_STRIP_SIZE.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);

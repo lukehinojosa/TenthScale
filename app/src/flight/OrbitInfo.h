@@ -19,5 +19,5 @@ namespace tenth
     };
 
     // Position and velocity relative to a body with gravitational parameter mu
-    OrbitInfo orbitFrom(const Vec3d& position, const Vec3d& velocity, double mu);
+    OrbitInfo orbitFrom(const Vec3d& position, const Vec3d& velocity, double mu, const Vec3d& north = { 0.0, 1.0, 0.0 });
 }

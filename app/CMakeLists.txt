@@ -26,6 +26,7 @@ add_library(flight STATIC
     src/flight/DesignStats.cpp
     src/flight/DesignFile.cpp
     src/flight/PartDrawing.cpp
+    src/flight/PartShader.cpp
     src/flight/StageSymbol.cpp
     src/flight/OrbitInfo.cpp
     src/flight/OrbitPath.cpp
@@ -34,6 +35,12 @@ add_library(flight STATIC
     src/flight/PlanetSurface.cpp
     src/flight/SpaceSky.cpp
     src/flight/Globe.cpp
+    src/flight/Forest.cpp
+    src/flight/InstancedShape.cpp
+    src/flight/Scatter.cpp
+    src/flight/City.cpp
+    src/flight/FillLight.cpp
+    src/flight/BodyAxes.cpp
     src/flight/MapView.cpp
 )
 target_link_libraries(flight PUBLIC shared cyclone)

@@ -13,6 +13,31 @@ namespace tenth
         constexpr double PARABOLIC = 1e-9; // this close to escape speed, the path is treated as a parabola
         constexpr double ROUND = 1e-9; // below this eccentricity there's no periapsis or apoapsis worth marking
         constexpr double OPEN_REACH = 0.99; // an open path with nothing to stop it is drawn this share of the way out
+        constexpr int SOLVE_STEPS = 50;
+        constexpr double SOLVED = 1e-13;
+
+        // How far round an ellipse as a share of its lap's time, counting whole laps so later passes come out later
+        double ellipseMean(double angle, double e)
+        {
+            const double laps = std::floor((angle + std::numbers::pi) / TWO_PI);
+            const double within = angle - laps * TWO_PI;
+            const double E = 2.0 * std::atan2(std::sqrt(1.0 - e) * std::sin(within * 0.5), std::sqrt(1.0 + e) * std::cos(within * 0.5));
+            return E - e * std::sin(E) + laps * TWO_PI;
+        }
+
+        // The same for an open curve, which has no laps
+        double hyperbolaMean(double angle, double e)
+        {
+            const double F = 2.0 * std::atanh(std::sqrt((e - 1.0) / (e + 1.0)) * std::tan(angle * 0.5));
+            return e * std::sinh(F) - F;
+        }
+
+        // Tangent of half the angle, as a parabola measures time
+        double parabolaMean(double angle)
+        {
+            const double d = std::tan(angle * 0.5);
+            return d + d * d * d / 3.0;
+        }
     }
 
     double Conic::radiusAt(double angle) const
@@ -25,38 +50,68 @@ namespace tenth
         return (towardPeriapsis * std::cos(angle) + along * std::sin(angle)) * radiusAt(angle);
     }
 
+    Vec3d Conic::velocityAt(double angle) const
+    {
+        return (towardPeriapsis * -std::sin(angle) + along * (eccentricity + std::cos(angle))) * std::sqrt(mu / semiLatus);
+    }
+
     double Conic::timeUntil(double angle) const
     {
         const double e = eccentricity;
         if (std::abs(e - 1.0) < PARABOLIC)
         {
-            const auto at = [](double nu)
-            {
-                const double d = std::tan(nu * 0.5);
-                return d + d * d * d / 3.0;
-            };
-            return std::sqrt(semiLatus * semiLatus * semiLatus / mu) * 0.5 * (at(angle) - at(angleNow));
+            return std::sqrt(semiLatus * semiLatus * semiLatus / mu) * 0.5 * (parabolaMean(angle) - parabolaMean(angleNow));
         }
         const double a = semiLatus / (1.0 - e * e);
         if (e < 1.0)
         {
-            // How far round as a share of the lap's time, counting whole laps so later passes come out later
-            const auto mean = [&](double nu)
-            {
-                const double laps = std::floor((nu + std::numbers::pi) / TWO_PI);
-                const double within = nu - laps * TWO_PI;
-                const double E = 2.0 * std::atan2(std::sqrt(1.0 - e) * std::sin(within * 0.5), std::sqrt(1.0 + e) * std::cos(within * 0.5));
-                return E - e * std::sin(E) + laps * TWO_PI;
-            };
-            return (mean(angle) - mean(angleNow)) / std::sqrt(mu / (a * a * a));
+            return (ellipseMean(angle, e) - ellipseMean(angleNow, e)) / std::sqrt(mu / (a * a * a));
         }
-        const auto mean = [&](double nu)
-        {
-            const double F = 2.0 * std::atanh(std::sqrt((e - 1.0) / (e + 1.0)) * std::tan(nu * 0.5));
-            return e * std::sinh(F) - F;
-        };
         const double span = -a;
-        return (mean(angle) - mean(angleNow)) / std::sqrt(mu / (span * span * span));
+        return (hyperbolaMean(angle, e) - hyperbolaMean(angleNow, e)) / std::sqrt(mu / (span * span * span));
+    }
+
+    // Solves Kepler's equation by Newton's method, or the parabola's cubic directly
+    double Conic::angleAfter(double seconds) const
+    {
+        const double e = eccentricity;
+        if (std::abs(e - 1.0) < PARABOLIC)
+        {
+            const double w = 1.5 * (parabolaMean(angleNow) + 2.0 * seconds * std::sqrt(mu / (semiLatus * semiLatus * semiLatus)));
+            const double s = std::cbrt(w + std::sqrt(w * w + 1.0));
+            return 2.0 * std::atan(s - 1.0 / s);
+        }
+        const double a = semiLatus / (1.0 - e * e);
+        if (e < 1.0)
+        {
+            const double mean = ellipseMean(angleNow, e) + seconds * std::sqrt(mu / (a * a * a));
+            const double laps = std::floor((mean + std::numbers::pi) / TWO_PI);
+            const double within = mean - laps * TWO_PI;
+            double E = e < 0.8 ? within : (within < 0.0 ? -std::numbers::pi : std::numbers::pi);
+            for (int i = 0; i < SOLVE_STEPS; i++)
+            {
+                const double change = (E - e * std::sin(E) - within) / (1.0 - e * std::cos(E));
+                E -= change;
+                if (std::abs(change) < SOLVED)
+                {
+                    break;
+                }
+            }
+            return 2.0 * std::atan2(std::sqrt(1.0 + e) * std::sin(E * 0.5), std::sqrt(1.0 - e) * std::cos(E * 0.5)) + laps * TWO_PI;
+        }
+        const double span = -a;
+        const double mean = hyperbolaMean(angleNow, e) + seconds * std::sqrt(mu / (span * span * span));
+        double F = std::asinh(mean / e);
+        for (int i = 0; i < SOLVE_STEPS; i++)
+        {
+            const double change = (e * std::sinh(F) - F - mean) / (e * std::cosh(F) - 1.0);
+            F -= change;
+            if (std::abs(change) < SOLVED * std::max(1.0, std::abs(F)))
+            {
+                break;
+            }
+        }
+        return 2.0 * std::atan(std::sqrt((e + 1.0) / (e - 1.0)) * std::tanh(F * 0.5));
     }
 
     bool conicFrom(const Vec3d& position, const Vec3d& velocity, double mu, Conic& conic)
@@ -77,6 +132,19 @@ namespace tenth
         conic.towardPeriapsis = conic.eccentricity > ROUND ? toPeriapsis / conic.eccentricity : position / r;
         conic.along = (momentum / h).cross(conic.towardPeriapsis);
         conic.angleNow = std::atan2(position.dot(conic.along), position.dot(conic.towardPeriapsis));
+        return true;
+    }
+
+    bool propagate(const Vec3d& position, const Vec3d& velocity, double mu, double dt, Vec3d& newPosition, Vec3d& newVelocity)
+    {
+        Conic conic;
+        if (!conicFrom(position, velocity, mu, conic))
+        {
+            return false;
+        }
+        const double angle = conic.angleAfter(dt);
+        newPosition = conic.positionAt(angle);
+        newVelocity = conic.velocityAt(angle);
         return true;
     }
 

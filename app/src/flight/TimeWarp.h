@@ -5,11 +5,13 @@
 namespace tenth
 {
     // Speeds up flight by running more of the normal fixed physics steps each tick, so nothing about the physics
-    // changes but how many steps pass per second. A slow computer runs fewer than asked rather than freezing.
+    // changes but how many steps pass per second. A slow computer runs fewer than asked rather than freezing. The
+    // fastest rates put a coasting rocket on rails instead, following its orbit by formula.
     class TimeWarp
     {
     public:
-        static constexpr std::array<int, 7> RATES = { 1, 2, 5, 10, 50, 100, 1000 };
+        static constexpr std::array<int, 9> RATES = { 1, 2, 5, 10, 50, 100, 1000, 10000, 100000 };
+        static constexpr int RAILS_LEVEL = 7; // the first rate on rails
         static constexpr double SMOOTHING = 0.1; // share of each tick's rate the readout of the achieved rate takes in
 
         void faster()
@@ -30,7 +32,8 @@ namespace tenth
 
         void setLevel(int level)
         {
-            mLevel = level < 0 ? 0 : (level > mMaxLevel ? mMaxLevel : level);
+            const int top = maxLevel();
+            mLevel = level < 0 ? 0 : (level > top ? top : level);
             mAchieved = rate();
         }
 
@@ -43,7 +46,6 @@ namespace tenth
                 return;
             }
             mHeld = held;
-            mMaxLevel = held ? 0 : (int)RATES.size() - 1;
             if (held)
             {
                 setLevel(0);
@@ -51,6 +53,20 @@ namespace tenth
         }
 
         bool held() const { return mHeld; }
+
+        // Whether the rocket may go on rails: coasting under gravity alone, clear of the ground and the air. Losing it
+        // while on rails drops to the fastest physics rate.
+        void setRailsAllowed(bool allowed)
+        {
+            mRailsAllowed = allowed;
+            if (mLevel > maxLevel())
+            {
+                setLevel(maxLevel());
+            }
+        }
+
+        bool railsAllowed() const { return mRailsAllowed; }
+        bool onRails() const { return mLevel >= RAILS_LEVEL; }
         int level() const { return mLevel; }
         int rate() const { return RATES[mLevel]; }
 
@@ -86,9 +102,18 @@ namespace tenth
         }
 
     private:
+        int maxLevel() const
+        {
+            if (mHeld)
+            {
+                return 0;
+            }
+            return mRailsAllowed ? (int)RATES.size() - 1 : RAILS_LEVEL - 1;
+        }
+
         int mLevel = 0;
-        int mMaxLevel = (int)RATES.size() - 1;
         bool mHeld = false;
+        bool mRailsAllowed = true;
         bool mPaused = false;
         double mAchieved = 1.0;
     };

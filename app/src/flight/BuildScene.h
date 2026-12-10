@@ -11,6 +11,7 @@
 
 #include "flight/DesignStats.h"
 #include "flight/PartCatalog.h"
+#include "flight/PartShader.h"
 #include "flight/RocketDesign.h"
 #include "shared/OrbitCamera.h"
 #include "shared/SolarSystem.h"
@@ -24,12 +25,17 @@ namespace tenth
     public:
         BuildScene(const PartCatalog& catalog, RocketDesign& design, const SolarSystem& solarSystem);
 
+        void onLoad() override;
+        void onUnload() override;
         void onEnter() override;
         void onUpdate(double frameDt, double alpha) override;
         void onDraw3D() override;
         void onGui() override;
 
     private:
+        PartShader mParts;
+        engine::Lighting mHallLights; // only its light settings, for the part shader
+
         // Where the held parts would attach: a free stack node, or a spot on a part's side
         struct Snap
         {

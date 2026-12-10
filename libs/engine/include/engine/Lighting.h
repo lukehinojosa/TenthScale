@@ -31,6 +31,7 @@ namespace engine
         SunLight sun;
         std::vector<PointLight> pointLights;
         float ambient = 0.25f;
+        Color ambientColor = BLANK; // the sky's colour for the ambient light; BLANK tints it like the sun
         float specularStrength = 0.35f;
         float shininess = 32.0f;
         bool shadowsEnabled = true;
@@ -42,6 +43,9 @@ namespace engine
 
         // Assign this to a model's material: model.materials[0].shader = lighting.getShader()
         const Shader& getShader() const { return mShader; }
+
+        // For raylib's immediate drawing, whose batches are already moved into place: use it with BeginShaderMode
+        const Shader& getBatchShader() const { return mBatchShader; }
 
         // drawCasters is called inside the light's view; it should draw everything that casts shadows
         template<class DrawFn>
@@ -58,11 +62,17 @@ namespace engine
         // Uploads lights, the camera position, and the shadow map; call before drawing lit models
         void apply(const Camera3D& camera);
 
+        // Uploads the same lights and camera position to another shader that names its uniforms as lit.frag does,
+        // for materials of its own; shadows stay with the built-in shader
+        void uploadTo(const Shader& shader, const Camera3D& camera) const;
+
     private:
         bool beginShadowPass(Vector3 focus);
         void endShadowPass();
 
         Shader mShader{};
+        Shader mBatchShader{};
+        int mBatchLocs[32]{}; // RL_MAX_SHADER_LOCATIONS, its own copy so raylib leaves the model matrix alone
         RenderTexture2D mShadowMap{};
         int mShadowMapSize = 0;
         Matrix mLightViewProj{};
@@ -72,6 +82,7 @@ namespace engine
         int mLocSunDirection = -1;
         int mLocSunColor = -1;
         int mLocAmbient = -1;
+        int mLocAmbientLight = -1;
         int mLocSpecular = -1;
         int mLocShininess = -1;
         int mLocPointCount = -1;

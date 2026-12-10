@@ -21,13 +21,21 @@ namespace tenth
         bool closed() const { return eccentricity < 1.0; }
         double radiusAt(double angle) const;
         Vec3d positionAt(double angle) const;
+        Vec3d velocityAt(double angle) const;
 
         // Seconds from now until it gets to an angle, which on an ellipse may be laps ahead
         double timeUntil(double angle) const;
+
+        // The angle it gets to after this many seconds, counting whole laps: the reverse of timeUntil
+        double angleAfter(double seconds) const;
     };
 
     // False when there's no sideways motion at all, so the path is a straight line with no curve to draw
     bool conicFrom(const Vec3d& position, const Vec3d& velocity, double mu, Conic& conic);
+
+    // Where gravity alone carries something after dt seconds, and how fast it's going then. False when there's no
+    // curve to follow.
+    bool propagate(const Vec3d& position, const Vec3d& velocity, double mu, double dt, Vec3d& newPosition, Vec3d& newVelocity);
 
     enum class PathEnd
     {

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <numbers>
 
+#include <flight/DesignFile.h>
+#include <flight/PartCatalog.h>
 #include <flight/Rocket.h>
 #include <flight/SurfaceFrame.h>
 #include <solar/CircularSolarSystem.h>
@@ -111,4 +113,33 @@ TEST_CASE("The pad's frame stands upright on the surface with small numbers near
     const SurfaceFrame pole = SurfaceFrame::below({ 0.0, radius, 0.0 }, radius);
     CHECK(pole.east.length() == doctest::Approx(1.0));
     CHECK(pole.south.length() == doctest::Approx(1.0));
+}
+
+TEST_CASE("Hitting the ground reports how fast the rocket was going, once, and a gentle landing reports a slow speed")
+{
+    const PartCatalog catalog = PartCatalog::standard();
+    CircularSolarSystem system;
+    const BodyId moon = system.findBody("Moon");
+    const double gravity = system.surfaceGravity(moon);
+    const Vehicle vehicle = makeVehicle(defaultRocket(catalog));
+
+    for (double drop : { 500.0, 1.0 })
+    {
+        CAPTURE(drop);
+        Rocket rocket;
+        rocket.setVehicle(vehicle);
+        rocket.place(moon, { 0.0, system.body(moon).radius + vehicle.groundClearance + drop, 0.0 }, {});
+        const double dt = 1.0 / 50.0;
+        double time = 0.0;
+        while (!rocket.onGround() && time < 60.0)
+        {
+            CHECK(rocket.touchdownSpeed() == 0.0);
+            rocket.step(dt, system, time);
+            time += dt;
+        }
+        REQUIRE(rocket.onGround());
+        CHECK(rocket.touchdownSpeed() == doctest::Approx(std::sqrt(2.0 * gravity * drop)).epsilon(0.05));
+        rocket.step(dt, system, time);
+        CHECK(rocket.touchdownSpeed() == 0.0);
+    }
 }

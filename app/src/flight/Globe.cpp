@@ -1,5 +1,6 @@
 #include "flight/Globe.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <numbers>
@@ -9,6 +10,7 @@
 #include <rlgl.h>
 
 #include "shaders/globe.frag.h"
+#include "shaders/noise.frag.h"
 #include "shaders/planet.vert.h"
 
 namespace tenth
@@ -16,19 +18,52 @@ namespace tenth
     namespace
     {
         constexpr int WEB_MAP_WIDTH = 4096;
+        constexpr double NOISE_PERIOD = 8192.0; // metres, matching globe.frag
         constexpr int SPHERE_RINGS = 64;
         constexpr int SPHERE_SEGMENTS = 128;
         constexpr int GROUND_RINGS = 36;
         constexpr int GROUND_SEGMENTS = 96;
         constexpr double GROUND_FIRST_RING = 2.0; // metres
         constexpr double GROUND_RING_GROWTH = 1.35;
+    }
 
-        Vector2 mapSpot(const Vec3d& p)
-        {
-            const double latitude = std::asin(p.y / p.length());
-            const double longitude = std::atan2(-p.z, p.x);
-            return { (float)(0.5 + longitude / (2.0 * std::numbers::pi)), (float)(0.5 - latitude / std::numbers::pi) };
-        }
+    Vector2 mapSpot(const Vec3d& p)
+    {
+        const double latitude = std::asin(p.y / p.length());
+        const double longitude = std::atan2(-p.z, p.x);
+        return { (float)(0.5 + longitude / (2.0 * std::numbers::pi)), (float)(0.5 - latitude / std::numbers::pi) };
+    }
+
+    GreyMap GreyMap::from(const Image& map)
+    {
+        Image grey = ImageCopy(map);
+        ImageFormat(&grey, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
+        GreyMap result;
+        result.width = grey.width;
+        result.height = grey.height;
+        result.pixels.assign((unsigned char*)grey.data, (unsigned char*)grey.data + (size_t)grey.width * grey.height);
+        UnloadImage(grey);
+        return result;
+    }
+
+    double GreyMap::pixel(int x, int y) const
+    {
+        const int wx = ((x % width) + width) % width;
+        const int wy = std::clamp(y, 0, height - 1);
+        return pixels[(size_t)wy * width + wx] / 255.0;
+    }
+
+    double GreyMap::at(const Vector2& spot) const
+    {
+        const double fx = spot.x * width - 0.5;
+        const double fy = spot.y * height - 0.5;
+        const int x0 = (int)std::floor(fx);
+        const int y0 = (int)std::floor(fy);
+        const double u = fx - x0;
+        const double v = fy - y0;
+        const double top = pixel(x0, y0) * (1.0 - u) + pixel(x0 + 1, y0) * u;
+        const double bottom = pixel(x0, y0 + 1) * (1.0 - u) + pixel(x0 + 1, y0 + 1) * u;
+        return top * (1.0 - v) + bottom * v;
     }
 
     Mesh makeGlobeMesh(int rings, int segments)
@@ -149,13 +184,23 @@ namespace tenth
         return mesh;
     }
 
-    Texture2D loadSurfaceMap(const char* path, Color fallback, bool grey)
+    Image loadSurfaceImage(const char* path, Color fallback)
     {
         Image image = FileExists(path) ? LoadImage(path) : Image{};
         if (image.data == nullptr)
         {
             image = GenImageColor(1, 1, fallback);
         }
+        return image;
+    }
+
+    Texture2D loadSurfaceMap(const char* path, Color fallback, bool grey)
+    {
+        return surfaceTexture(loadSurfaceImage(path, fallback), grey);
+    }
+
+    Texture2D surfaceTexture(Image image, bool grey)
+    {
 #ifdef __EMSCRIPTEN__
         if (image.width > WEB_MAP_WIDTH)
         {
@@ -174,26 +219,6 @@ namespace tenth
         return texture;
     }
 
-    BodyAxes bodyAxes(const SolarSystem& system, BodyId id, double time)
-    {
-        BodyAxes axes;
-        const BodyId parent = system.body(id).parent;
-        if (parent == NO_BODY || system.body(parent).parent == NO_BODY)
-        {
-            return axes;
-        }
-        const Vec3d toParent = (system.positionAt(parent, time) - system.positionAt(id, time)).normalized();
-        const Vec3d north = Vec3d{ 0.0, 1.0, 0.0 } - toParent * toParent.y;
-        if (north.lengthSquared() <= 1e-12)
-        {
-            return axes;
-        }
-        axes.x = toParent;
-        axes.y = north.normalized();
-        axes.z = axes.x.cross(axes.y);
-        return axes;
-    }
-
     Matrix placedMatrix(const Vec3d& x, const Vec3d& y, const Vec3d& z, Vector3 at)
     {
         return { (float)x.x, (float)y.x, (float)z.x, at.x, (float)x.y, (float)y.y, (float)z.y, at.y,
@@ -203,7 +228,8 @@ namespace tenth
     void BodyGlobes::init(const SolarSystem& system)
     {
         mSphere = makeGlobeMesh(SPHERE_RINGS, SPHERE_SEGMENTS);
-        mShader = engine::loadPortableShader(shaders::PLANET_VERT, shaders::GLOBE_FRAG);
+        const std::string fragment = std::string(shaders::NOISE_FRAG) + shaders::GLOBE_FRAG;
+        mShader = engine::loadPortableShader(shaders::PLANET_VERT, fragment.c_str());
         mShader.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(mShader, "mvp");
         mShader.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocation(mShader, "matModel");
         mMaterial = LoadMaterialDefault();
@@ -262,21 +288,24 @@ namespace tenth
         return id >= 0 && id < (BodyId)mMaps.size() && !mMaps[(size_t)id].loaded;
     }
 
-    void BodyGlobes::useMap(BodyId id, Vector3 sun) const
+    void BodyGlobes::useMap(BodyId id, Vector3 sun, Vector3 fill) const
     {
         const float glow = mMaps[(size_t)id].star ? 1.0f : 0.0f;
         SetShaderValue(mShader, GetShaderLocation(mShader, "sunDirection"), &sun, SHADER_UNIFORM_VEC3);
+        SetShaderValue(mShader, GetShaderLocation(mShader, "fillLight"), &fill, SHADER_UNIFORM_VEC3);
         SetShaderValue(mShader, GetShaderLocation(mShader, "glow"), &glow, SHADER_UNIFORM_FLOAT);
         mMaterial.maps[MATERIAL_MAP_ALBEDO].texture = mMaps[(size_t)id].texture; // the one material is shared by every body
     }
 
-    void BodyGlobes::drawGlobe(BodyId id, const Matrix& placed, Vector3 sun) const
+    void BodyGlobes::drawGlobe(BodyId id, const Matrix& placed, Vector3 sun, Vector3 fill) const
     {
         if (!mReady || usesPlanet(id))
         {
             return;
         }
-        useMap(id, sun);
+        useMap(id, sun, fill);
+        const float detail = 0.0f;
+        SetShaderValue(mShader, GetShaderLocation(mShader, "detail"), &detail, SHADER_UNIFORM_FLOAT);
         DrawMesh(mSphere, mMaterial, placed);
     }
 
@@ -299,13 +328,27 @@ namespace tenth
         mGroundBody = id;
     }
 
-    void BodyGlobes::drawGround(const Matrix& placed, Vector3 sun) const
+    void BodyGlobes::drawGround(const Matrix& placed, Vector3 sun, Vector3 fill) const
     {
         if (!mReady || mGroundBody == NO_BODY)
         {
             return;
         }
-        useMap(mGroundBody, sun);
+        useMap(mGroundBody, sun, fill);
+        const auto setAxis = [&](const char* name, const Vec3d& v)
+        {
+            const Vector3 value = { (float)v.x, (float)v.y, (float)v.z };
+            SetShaderValue(mShader, GetShaderLocation(mShader, name), &value, SHADER_UNIFORM_VEC3);
+        };
+
+        // Wrapped so the noise keeps its precision anywhere on the body; it repeats over the same distance anyway
+        const Vec3d& o = mGroundSite.origin;
+        setAxis("patchOrigin", { std::fmod(o.x, NOISE_PERIOD), std::fmod(o.y, NOISE_PERIOD), std::fmod(o.z, NOISE_PERIOD) });
+        setAxis("patchEast", mGroundSite.east);
+        setAxis("patchUp", mGroundSite.up);
+        setAxis("patchSouth", mGroundSite.south);
+        const float detail = 1.0f;
+        SetShaderValue(mShader, GetShaderLocation(mShader, "detail"), &detail, SHADER_UNIFORM_FLOAT);
         DrawMesh(mGround, mMaterial, placed);
     }
 }

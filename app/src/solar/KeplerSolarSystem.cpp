@@ -10,6 +10,8 @@ namespace tenth
     {
         constexpr double EARTH_START_ANGLE = 2.28; // radians round the Sun
         constexpr double MOON_START_ANGLE = 3.8; // radians round Earth
+        constexpr double EARTH_SIDEREAL_DAY = 86164.1; // seconds for one turn against the stars
+        constexpr double EARTH_TILT = 23.44 * std::numbers::pi / 180.0;
         constexpr double JUPITER_START_ANGLE = 0.5;
     }
 
@@ -18,10 +20,16 @@ namespace tenth
         const BodyId sun = addBody("Sun", NO_BODY, 6.9634e8, 1.32712440018e20, 0.0, 0.0, 0.0);
         // Earth starts round the Sun where the Sun stands mid-morning over Florida, lighting the launch pad
         const BodyId earth = addBody("Earth", sun, 6.371e6, 3.986004418e14, 1.495978707e11, EARTH_START_ANGLE, 1.0e5);
+        mBodies[(size_t)earth].spinPeriod = EARTH_SIDEREAL_DAY * TIME_SCALE;
         // The Moon starts half lit, a quarter of the way up the western sky from the pad
         addBody("Moon", earth, 1.7374e6, 4.9048695e12, 3.844e8, MOON_START_ANGLE, 0.0);
         mOrbits[earth].eccentricity = 0.0166;
         mOrbits.back().eccentricity = 0.0549; // the moon
+
+        // Tipped over about the line to the Sun, so the mission starts at an equinox with the Sun where it was
+        const Vec3d toSun = (positionAt(sun, 0.0) - positionAt(earth, 0.0)).normalized();
+        const Vec3d up = { 0.0, 1.0, 0.0 };
+        mBodies[(size_t)earth].north = up * std::cos(EARTH_TILT) + toSun.cross(up) * std::sin(EARTH_TILT);
 
         const BodyId jupiter = addBody("Jupiter", sun, 6.9911e7, 1.26686534e17, 7.7841e11, JUPITER_START_ANGLE, 0.0);
         addBody("Europa", jupiter, 3.7374e6, 0.0048695e12, 50.844e8, JUPITER_START_ANGLE + std::numbers::pi / 2, 0.0);

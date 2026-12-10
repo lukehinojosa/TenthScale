@@ -5,6 +5,7 @@
 
 #include <raylib.h>
 
+#include <engine/Lighting.h>
 #include <engine/Scene.h>
 
 #include "flight/DesignStats.h"
@@ -12,6 +13,7 @@
 #include "flight/LaunchPad.h"
 #include "flight/MapView.h"
 #include "flight/OrbitInfo.h"
+#include "flight/PartShader.h"
 #include "flight/PlanetSurface.h"
 #include "flight/Rocket.h"
 #include "flight/RocketDesign.h"
@@ -52,6 +54,16 @@ namespace tenth
         Vector3 sunDirection() const;
         Vector3 sunFrom(BodyId id) const;
 
+        // The way to a body's bright neighbour in the scene's axes, as long as its light is strong
+        Vector3 fillFrom(BodyId id) const;
+
+        // The rocket's burning engines as one light in the scene, or none
+        std::vector<engine::PointLight> flameLights() const;
+
+        // Sets the Sun, the sky, and the engines lighting the rocket and pad this frame
+        void lightScene();
+        Matrix rocketFacing(const Rocket& rocket) const;
+
         // M swaps between following the rocket and the map
         void toggleMap();
         MapView::Flight mapFlight() const;
@@ -62,6 +74,9 @@ namespace tenth
         // The raised hardstand with its sloped sides, the flame trench, and the service tower
         void drawPad() const;
 
+        // The pad's frame where Earth's turning has carried it by now, in the Solar System's axes
+        SurfaceFrame padNow() const;
+
         // Draws a rocket or dropped piece where it is, turned however it's facing
         void drawRocket(const Rocket& rocket) const;
         void drawFlames(const Rocket& rocket) const;
@@ -70,12 +85,25 @@ namespace tenth
         // One fixed step of everything that moves; time warp runs several of these per tick
         void stepPhysics(double dt);
 
+        // On rails the rocket follows its orbit by formula in short hops, dropping back to physics warp if one would
+        // take it too low. Dropped pieces and smoke are left behind.
+        void coastOnRails(double seconds);
+        bool canCoastOnRails() const;
+
+        // How high above the ground the rocket must stay to be on rails: clear of the air, and never skimming the surface
+        double railsFloor() const;
+
         // Steps the dropped pieces and clears away those that have landed and settled or fallen far behind
         void updateDebris(double dt);
         void collectDropped();
 
         // A flash, sparks, and smoke where pieces came apart
         void burst(const Separation& separation);
+
+        // Hitting the ground too fast: the rocket is gone in a fireball and smoke, sized to how tall it was
+        void crash();
+        void explode(const Vec3d& site, double size);
+        void drawCrashed();
         void updateEffects(double dt);
         void drawEffects() const;
 
@@ -119,6 +147,7 @@ namespace tenth
             float radius = 0.1f;
             float growth = 0.0f; // metres per second
             Color color = WHITE;
+            bool weightless = false; // fire and smoke from a crash hang and rise instead of falling
         };
         std::vector<Puff> mPuffs;
         std::mt19937 mRandom{ 7 };
@@ -134,6 +163,9 @@ namespace tenth
         double mTime = 0.0;
         double mGForce = 1.0; // the push felt along the rocket, in multiples of Earth's gravity, smoothed
         bool mLaunched = false;
+        bool mCrashed = false;
+        double mCameraTime = 0.0; // when the camera last turned with the ground
+        double mCrashSpeed = 0.0;
         TimeWarp mWarp;
         float mSasPointer = -1.5707963f; // where the dial's rocket points, in screen radians, easing toward the mode
 
@@ -142,6 +174,9 @@ namespace tenth
 
         SpaceSky mSky;
         PlanetSurface mPlanet;
+        engine::Lighting mLighting; // for the rocket, the pad, and their parachutes
+        PartShader mParts;
+        Surroundings mSurroundings; // what the rocket's metal mirrors this frame
         BodyGlobes mGlobes; // every body but Earth, shared with the map
         Vector3 mSun{ 0.0f, 1.0f, 0.0f };
 

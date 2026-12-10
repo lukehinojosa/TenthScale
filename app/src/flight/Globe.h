@@ -4,6 +4,7 @@
 
 #include <raylib.h>
 
+#include "flight/BodyAxes.h"
 #include "flight/SurfaceFrame.h"
 #include "shared/SolarSystem.h"
 
@@ -21,18 +22,28 @@ namespace tenth
     // smaller maps to stay within their memory.
     Texture2D loadSurfaceMap(const char* path, Color fallback, bool grey);
 
-    // How a body's surface map is turned in the Solar System's axes. A moon keeps the middle of its map toward its
-    // planet; anything else keeps the axes as they are.
-    struct BodyAxes
-    {
-        Vec3d x = { 1.0, 0.0, 0.0 };
-        Vec3d y = { 0.0, 1.0, 0.0 };
-        Vec3d z = { 0.0, 0.0, 1.0 };
+    // The two halves of loadSurfaceMap, for a map also read on the CPU. surfaceTexture unloads the image.
+    Image loadSurfaceImage(const char* path, Color fallback);
+    Texture2D surfaceTexture(Image image, bool grey);
 
-        Vec3d toBody(const Vec3d& v) const { return { v.dot(x), v.dot(y), v.dot(z) }; }
-        Vec3d fromBody(const Vec3d& v) const { return x * v.x + y * v.y + z * v.z; }
+    // Where a point given in a body's axes falls on its surface maps
+    Vector2 mapSpot(const Vec3d& p);
+
+    // A surface map turned grey and kept on the CPU, to be read where things stand
+    struct GreyMap
+    {
+        std::vector<unsigned char> pixels;
+        int width = 0;
+        int height = 0;
+
+        static GreyMap from(const Image& map);
+
+        // Read smoothly between pixels, wrapping east to west, from 0 to 1
+        double at(const Vector2& spot) const;
+
+        // The pixel at a whole place, wrapping east to west, from 0 to 1
+        double pixel(int x, int y) const;
     };
-    BodyAxes bodyAxes(const SolarSystem& system, BodyId id, double time);
 
     // A model matrix carrying unit x, y, and z onto these three directions and the origin to a point
     Matrix placedMatrix(const Vec3d& x, const Vec3d& y, const Vec3d& z, Vector3 at);
@@ -49,8 +60,9 @@ namespace tenth
         // Earth, drawn by PlanetSurface instead
         bool usesPlanet(BodyId id) const;
 
-        // placed carries the unit sphere onto the body; sun is the way to the Sun in the same axes
-        void drawGlobe(BodyId id, const Matrix& placed, Vector3 sun) const;
+        // placed carries the unit sphere onto the body; sun is the way to the Sun in the same axes, and fill the way to
+        // its bright neighbour, as long as that one's light is strong
+        void drawGlobe(BodyId id, const Matrix& placed, Vector3 sun, Vector3 fill = {}) const;
 
         // Builds the patch under position, given in the body's own axes, unless its middle is within slack of there
         void placeGround(BodyId id, const Vec3d& position, double radius, double slack);
@@ -58,7 +70,7 @@ namespace tenth
         const SurfaceFrame& groundSite() const { return mGroundSite; }
 
         // placed carries the patch's site axes onto the scene
-        void drawGround(const Matrix& placed, Vector3 sun) const;
+        void drawGround(const Matrix& placed, Vector3 sun, Vector3 fill = {}) const;
 
     private:
         struct Map
@@ -68,7 +80,7 @@ namespace tenth
             bool star = false;
         };
 
-        void useMap(BodyId id, Vector3 sun) const;
+        void useMap(BodyId id, Vector3 sun, Vector3 fill) const;
 
         std::vector<Map> mMaps;
         Mesh mSphere{};
