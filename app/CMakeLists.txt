@@ -42,6 +42,7 @@ add_library(flight STATIC
     src/flight/FillLight.cpp
     src/flight/BodyAxes.cpp
     src/flight/MapView.cpp
+    src/flight/EngineSound.cpp
 )
 target_link_libraries(flight PUBLIC shared cyclone)
 template_set_warnings(flight)

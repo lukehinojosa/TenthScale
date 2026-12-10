@@ -77,6 +77,12 @@ namespace tenth
         constexpr double DEBRIS_SETTLE_TIME = 8.0; // seconds lying still before a dropped piece is cleared away
         constexpr double DEBRIS_RANGE = 40.0e3; // metres from the rocket past which a dropped piece is forgotten
         constexpr double THROTTLE_RATE = 0.5; // share of full throttle per second while Shift or Ctrl is held
+
+        // The engines sound louder the harder they push, from a whisper for a small engine eased back to a roar for a
+        // cluster of big ones
+        constexpr double SOUND_REFERENCE_THRUST = 60000.0; // newtons
+        constexpr double SOUND_BASE = 0.4;
+        constexpr double SOUND_PER_TENFOLD = 0.3;
         constexpr double WARP_BUDGET = 0.5; // share of each tick's real time time warp may spend on physics
         constexpr double FUEL_WARNING = 10.0; // seconds of fuel left in a burning section below which warp holds at 1x
         constexpr double RAILS_HOP = 20.0; // seconds of orbit per hop on rails, short enough not to skip a sphere of influence
@@ -695,6 +701,7 @@ namespace tenth
         const Vec3d standing = padNow().origin.normalized() * (radius + PAD_HEIGHT + vehicle.groundClearance);
         mRocket.place(earth, standing, surfaceVelocity(mSolarSystem, earth, mTime, standing), bodySpin(mSolarSystem, earth, mTime));
         mCameraTime = mTime;
+        mEngineSound.init();
 
         mPreviousNear = rlGetCullDistanceNear();
         mPreviousFar = rlGetCullDistanceFar();
@@ -720,6 +727,7 @@ namespace tenth
     void FlightScene::onExit()
     {
         rlSetClipPlanes(mPreviousNear, mPreviousFar);
+        mEngineSound.unload();
     }
 
     /*
@@ -1193,6 +1201,7 @@ namespace tenth
 
         updateTarget();
         mSun = sunDirection();
+        updateEngineSound();
 
         // Every body gets a fine patch of ground under the rocket, rebuilt as it moves on
         const BodyId around = mRocket.reference();
@@ -1269,6 +1278,25 @@ namespace tenth
                 mZoomTarget = 0.0f;
             }
         }
+    }
+
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Sets the engines' sound from their thrust and the air around them
+    // Luke Hinojosa: all of it
+    */
+    void FlightScene::updateEngineSound()
+    {
+        const bool burning = mRocket.thrust() > 0.0 && !mCrashed;
+        double loudness = 0.0;
+        if (burning && !mWarp.paused())
+        {
+            loudness = SOUND_BASE + SOUND_PER_TENFOLD * std::log10(mRocket.thrust() / SOUND_REFERENCE_THRUST);
+        }
+        // Pausing quiets the engines without a puff, since their throttle hasn't changed
+        const double throttle = burning ? mRocket.throttle() : 0.0;
+        // The rumble lingers high into the thin air before giving way to the hiss
+        mEngineSound.set((float)loudness, (float)throttle, (float)std::sqrt(mRocket.pressure()));
     }
 
     /*

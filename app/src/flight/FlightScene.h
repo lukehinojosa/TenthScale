@@ -9,6 +9,7 @@
 #include <engine/Scene.h>
 
 #include "flight/DesignStats.h"
+#include "flight/EngineSound.h"
 #include "flight/Globe.h"
 #include "flight/LaunchPad.h"
 #include "flight/MapView.h"
@@ -107,6 +108,9 @@ namespace tenth
         void updateEffects(double dt);
         void drawEffects() const;
 
+        // Louder with more thrust, rumbling in thick air and hissing in thin
+        void updateEngineSound();
+
         // Fires the next stage, or launches if the rocket is still on the pad
         void stage();
 
@@ -179,6 +183,8 @@ namespace tenth
         Surroundings mSurroundings; // what the rocket's metal mirrors this frame
         BodyGlobes mGlobes; // every body but Earth, shared with the map
         Vector3 mSun{ 0.0f, 1.0f, 0.0f };
+
+        EngineSound mEngineSound;
 
         MapView mMap;
         bool mMapOpen = false;
