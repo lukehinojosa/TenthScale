@@ -125,6 +125,9 @@ namespace tenth
         void drawStageStack();
         void drawGameView();
 
+        // Steering, roll, throttle, time warp, and the map for phones, which have no keys
+        void drawTouchControls();
+
         const RocketDesign& mDesign;
         const SolarSystem& mSolarSystem;
         DesignStats mStats; // of what's left to burn, worked out each frame

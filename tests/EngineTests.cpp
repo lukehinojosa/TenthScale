@@ -128,5 +128,6 @@ TEST_CASE("The GUI takes up the same share of every screen of one shape, and fit
     CHECK(engine::uiScaleFor(2560, 1440) == doctest::Approx(2.0f));
     CHECK(engine::uiScaleFor(3440, 1440) == doctest::Approx(2.0f));
     CHECK(engine::uiScaleFor(1280, 1440) == doctest::Approx(1.0f));
+    CHECK(engine::uiScaleFor(1920, 1080, true) == doctest::Approx(2.0f)); // bigger for fingers
     CHECK(engine::uiScaleFor(0, 0) == doctest::Approx(1.0f)); // before there's a window
 }

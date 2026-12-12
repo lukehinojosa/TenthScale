@@ -8,6 +8,7 @@
 #include <numbers>
 #include <string>
 
+#include <engine/Touch.h>
 #include <imgui.h>
 #include <raymath.h>
 #include <rlgl.h>
@@ -20,6 +21,7 @@
 #include "flight/Scatter.h"
 #include "flight/StageSymbol.h"
 #include "shared/SceneNames.h"
+#include "shared/TouchGui.h"
 
 namespace tenth
 {
@@ -115,12 +117,25 @@ namespace tenth
         constexpr float PAUSE_RADIUS = 15.0f;
         constexpr float WARP_ARROW = 7.0f; // half the height of each time warp arrow
         constexpr float WARP_SPACING = 21.0f;
+        constexpr float STAGE_WIDTH = 240.0f;
         constexpr float SAS_DIAL_RADIUS = 74.0f;
         constexpr ImVec2 SAS_DIAL_OFFSET = { 302.0f, -6.0f }; // from the navball's centre to the dial's
         constexpr float SAS_RING = 52.0f; // how far out the mode buttons sit
         constexpr float SAS_BUTTON = 17.0f;
         constexpr float SAS_HUB = 30.0f; // the middle, where the rocket turns to point at the chosen mode
         constexpr ImVec2 SAS_TAB_SIZE = { 172.0f, 52.0f }; // the strip under the dial for the modes that aren't directions
+        constexpr float TOUCH_SAS_SCALE = 1.35f; // the dial and its tab are bigger under a finger
+        constexpr float TOUCH_SAS_SHIFT = 28.0f; // and sit further from the navball
+        constexpr float STICK_REACH = 70.0f; // how far a finger slides on the navball for full steering
+        constexpr float STICK_DEADZONE = 0.08f;
+        constexpr ImVec2 STICK_HALF_SIZE = { 140.0f, 112.0f }; // the area round the navball's centre that steers
+        constexpr ImVec2 SLIDER_SIZE = { 62.0f, 250.0f };
+        constexpr float SLIDER_END = 20.0f; // at each end of the throttle slider, all of which is fully off or on
+        constexpr float ROLL_RADIUS = 28.0f;
+        constexpr ImVec2 ROLL_OFFSET = { 58.0f, -188.0f }; // of the right roll button from the navball's centre
+        constexpr float TOUCH_STAGE_BOX = 42.0f;
+        constexpr ImVec2 TOUCH_BUTTON = { 79.0f, 50.0f };
+        constexpr float TOUCH_GAP = 8.0f;
         constexpr float SAS_POINTER_EASE = 10.0f; // per second
         constexpr float SAS_SWITCH = 15.0f; // the on and off button sitting in the navball's ring
         constexpr float SAS_SWITCH_ANGLE = PI * 0.33f; // below the right of the ring, clear of the altitude tape
@@ -375,6 +390,35 @@ namespace tenth
             return IM_COL32(mix(NAVBALL_GROUND.x, NAVBALL_SKY.x), mix(NAVBALL_GROUND.y, NAVBALL_SKY.y), mix(NAVBALL_GROUND.z, NAVBALL_SKY.z), 255);
         }
 
+        // What a finger can hold, told apart by the touch input
+        enum TouchZone
+        {
+            ZONE_STICK,
+            ZONE_THROTTLE,
+            ZONE_ROLL_LEFT,
+            ZONE_ROLL_RIGHT
+        };
+
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Whether to lay the HUD out for fingers
+        // Luke Hinojosa: all of it
+        */
+        bool touchLayout()
+        {
+            return engine::touch().isPrimary();
+        }
+
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Size of the SAS controls
+        // Luke Hinojosa: all of it
+        */
+        float sasScale()
+        {
+            return touchLayout() ? TOUCH_SAS_SCALE : 1.0f;
+        }
+
         /*
         // Author(s): Luke Hinojosa
         // Purpose: Where the navball sits on screen
@@ -388,6 +432,61 @@ namespace tenth
 
         /*
         // Author(s): Luke Hinojosa
+        // Purpose: Where the SAS dial sits on screen
+        // Luke Hinojosa: all of it
+        */
+        ImVec2 sasDialCentre()
+        {
+            return offset(navballCentre(), SAS_DIAL_OFFSET.x + (touchLayout() ? TOUCH_SAS_SHIFT : 0.0f), SAS_DIAL_OFFSET.y);
+        }
+
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Where the throttle slider sits on screen
+        // Luke Hinojosa: all of it
+        */
+        // Left of the launch button, under the right thumb
+        Rectangle throttleSlider()
+        {
+            const ImVec2 screen = ImGui::GetIO().DisplaySize;
+            return { screen.x - HUD_MARGIN - STAGE_WIDTH - 8.0f - SLIDER_SIZE.x, screen.y - HUD_MARGIN - SLIDER_SIZE.y, SLIDER_SIZE.x, SLIDER_SIZE.y };
+        }
+
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: Where a roll button sits on screen
+        // Luke Hinojosa: all of it
+        */
+        ImVec2 rollButton(int side)
+        {
+            return offset(navballCentre(), ROLL_OFFSET.x * side, ROLL_OFFSET.y);
+        }
+
+        /*
+        // Author(s): Luke Hinojosa
+        // Purpose: How far the navball is being dragged
+        // Luke Hinojosa: all of it
+        */
+        // Right and up, each from -1 to 1
+        Vector2 stickPush()
+        {
+            const engine::Touch::Finger* pFinger = engine::touch().inZone(ZONE_STICK);
+            if (pFinger == nullptr)
+            {
+                return {};
+            }
+            const Vector2 push = { (pFinger->position.x - pFinger->start.x) / STICK_REACH, (pFinger->start.y - pFinger->position.y) / STICK_REACH };
+            const float length = std::hypot(push.x, push.y);
+            if (length < STICK_DEADZONE)
+            {
+                return {};
+            }
+            const float eased = (std::min(length, 1.0f) - STICK_DEADZONE) / (1.0f - STICK_DEADZONE) / length;
+            return { push.x * eased, push.y * eased };
+        }
+
+        /*
+        // Author(s): Luke Hinojosa
         // Purpose: Where the clock sits on screen
         // Luke Hinojosa: all of it
         */
@@ -395,6 +494,11 @@ namespace tenth
         // window
         ImVec2 clockCorner()
         {
+            if (touchLayout())
+            {
+                // Along the top, out of the thumbs' way and left of the g-force meter and the stages
+                return { ImGui::GetIO().DisplaySize.x - CLOCK_SIZE.x - 136.0f, HUD_MARGIN };
+            }
             const float clear = navballCentre().x + SAS_DIAL_OFFSET.x + SAS_TAB_SIZE.x * 0.5f + HUD_MARGIN;
             return { std::max((ImGui::GetIO().DisplaySize.x - CLOCK_SIZE.x) * 0.5f, clear), ImGui::GetIO().DisplaySize.y - CLOCK_SIZE.y - HUD_MARGIN };
         }
@@ -1192,7 +1296,21 @@ namespace tenth
             {
                 return (double)IsKeyDown(positive) - (double)IsKeyDown(negative);
             };
-            mRocket.setSteering({ axis(KEY_S, KEY_W), axis(KEY_Q, KEY_E), axis(KEY_A, KEY_D) });
+            Vec3d steering{ axis(KEY_S, KEY_W), axis(KEY_Q, KEY_E), axis(KEY_A, KEY_D) };
+
+            // Dragging the navball swings the nose the way the finger goes, as seen on the ball
+            const engine::Touch& touch = engine::touch();
+            const Vector2 push = stickPush();
+            steering.x += push.x;
+            steering.y += (double)(touch.inZone(ZONE_ROLL_LEFT) != nullptr) - (double)(touch.inZone(ZONE_ROLL_RIGHT) != nullptr);
+            steering.z += push.y;
+            mRocket.setSteering(steering);
+            if (const engine::Touch::Finger* pFinger = touch.inZone(ZONE_THROTTLE))
+            {
+                const Rectangle slider = throttleSlider();
+                const float share = (slider.y + slider.height - SLIDER_END - pFinger->position.y) / (slider.height - SLIDER_END * 2.0f);
+                mRocket.setThrottle(std::clamp(share, 0.0f, 1.0f));
+            }
         }
         else
         {
@@ -1883,12 +2001,19 @@ namespace tenth
         drawClock();
         drawInstruments();
         drawSas();
-        drawSasSwitch();
         drawSasControl();
         drawOrbit();
         drawGForce();
         drawStageStack();
-        drawGameView();
+        if (touchLayout())
+        {
+            drawTouchControls();
+        }
+        else
+        {
+            drawSasSwitch();
+            drawGameView();
+        }
         if (mCrashed)
         {
             drawCrashed();
@@ -1903,10 +2028,11 @@ namespace tenth
     // Top middle: what happened, and the ways on from it
     void FlightScene::drawCrashed()
     {
-        const ImVec2 min = { (ImGui::GetIO().DisplaySize.x - CRASH_SIZE.x) * 0.5f, ImGui::GetIO().DisplaySize.y * 0.1f };
+        const ImVec2 min = { (ImGui::GetIO().DisplaySize.x - CRASH_SIZE.x) * 0.5f, ImGui::GetIO().DisplaySize.y * (touchLayout() ? 0.3f : 0.1f) };
         const ImVec2 max = offset(min, CRASH_SIZE.x, CRASH_SIZE.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(CRASH_SIZE, ImGuiCond_Always);
+        const TouchStyle style;
         ImGui::Begin("Crashed", nullptr, OVERLAY_FLAGS);
         ImDrawList* pList = ImGui::GetWindowDrawList();
         panel(pList, min, max, HUD_RED);
@@ -1959,7 +2085,7 @@ namespace tenth
         ImGui::SameLine();
         ImGui::TextUnformatted(status);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Back to assembly"))
+        if (touchLayout() ? ImGui::Button("Back to assembly", { 0.0f, 30.0f }) : ImGui::SmallButton("Back to assembly"))
         {
             switchTo(scenes::BUILD);
         }
@@ -1975,7 +2101,14 @@ namespace tenth
             ImGui::Text("%s   %s km   %s %s m/s", mSolarSystem.body(mTarget).name.c_str(), grouped(gap.length() / 1000.0).c_str(),
                         closing >= 0.0 ? "closing" : "opening", grouped(std::abs(closing)).c_str());
         }
-        ImGui::TextDisabled("Space stage   WASD/QE steer   T SAS   Shift/Ctrl throttle   Z full   X cut   , . / warp   P pause   M map   Right-drag look");
+        if (!touchLayout())
+        {
+            ImGui::TextDisabled("Space stage   WASD/QE steer   T SAS   Shift/Ctrl throttle   Z full   X cut   , . / warp   P pause   M map   Right-drag look");
+        }
+        else if (!mLaunched)
+        {
+            ImGui::TextDisabled("Drag the navball to steer.\nDrag the view to look round, pinch to zoom.");
+        }
         ImGui::End();
     }
 
@@ -2016,7 +2149,7 @@ namespace tenth
         {
             mWarp.togglePause();
         }
-        if (ImGui::IsItemHovered())
+        if (wantsHint())
         {
             ImGui::SetTooltip("Pause (P)");
         }
@@ -2043,7 +2176,7 @@ namespace tenth
                 mWarp.setPaused(false);
             }
             ImGui::PopID();
-            if (ImGui::IsItemHovered())
+            if (wantsHint())
             {
                 if (mWarp.held() && i > 0)
                 {
@@ -2361,18 +2494,24 @@ namespace tenth
     // rocket that turns to point at the chosen one.
     void FlightScene::drawSas()
     {
-        const ImVec2 centre = offset(navballCentre(), SAS_DIAL_OFFSET.x, SAS_DIAL_OFFSET.y);
-        const ImVec2 min = offset(centre, -SAS_DIAL_RADIUS, -SAS_DIAL_RADIUS);
-        const float size = SAS_DIAL_RADIUS * 2.0f;
+        const float scale = sasScale();
+        const float dialRadius = SAS_DIAL_RADIUS * scale;
+        const float ring = SAS_RING * scale;
+        const float button = SAS_BUTTON * scale;
+        const float hub = SAS_HUB * scale;
+        const ImVec2 centre = sasDialCentre();
+        // A little room round the edge, so the window doesn't clip it
+        const ImVec2 min = offset(centre, -dialRadius - 2.0f, -dialRadius - 2.0f);
+        const float size = dialRadius * 2.0f + 4.0f;
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize({ size, size }, ImGuiCond_Always);
         ImGui::Begin("SAS", nullptr, OVERLAY_FLAGS);
         ImDrawList* pList = ImGui::GetWindowDrawList();
         const SasMode chosen = mRocket.sas();
         const bool on = chosen != SasMode::Off;
-        pList->AddCircleFilled(centre, SAS_DIAL_RADIUS, HUD_PANEL, 64);
-        pList->AddCircle(centre, SAS_DIAL_RADIUS, HUD_EDGE, 64, 1.5f);
-        pList->AddCircle(centre, SAS_RING, HUD_DIM, 64, 1.0f);
+        pList->AddCircleFilled(centre, dialRadius, HUD_PANEL, 64);
+        pList->AddCircle(centre, dialRadius, HUD_EDGE, 64, 1.5f);
+        pList->AddCircle(centre, ring, HUD_DIM, 64, 1.0f);
 
         struct Slot
         {
@@ -2384,21 +2523,21 @@ namespace tenth
         float pointTo = -PI * 0.5f;
         for (const Slot& slot : slots)
         {
-            const ImVec2 at = offset(centre, std::cos(slot.angle) * SAS_RING, std::sin(slot.angle) * SAS_RING);
+            const ImVec2 at = offset(centre, std::cos(slot.angle) * ring, std::sin(slot.angle) * ring);
             const bool picked = chosen == slot.mode;
             if (picked)
             {
                 pointTo = slot.angle;
             }
-            pList->AddCircleFilled(at, SAS_BUTTON, picked ? IM_COL32(30, 70, 45, 255) : HUD_BOX, 24);
-            pList->AddCircle(at, SAS_BUTTON, picked ? HUD_GREEN : HUD_DIM, 24, picked ? 2.0f : 1.5f);
-            drawMarker(pList, slot.mode, at, MARKER_SIZE, markerColor(slot.mode));
-            ImGui::SetCursorScreenPos(offset(at, -SAS_BUTTON, -SAS_BUTTON));
-            if (ImGui::InvisibleButton(modeName(slot.mode), { SAS_BUTTON * 2.0f, SAS_BUTTON * 2.0f }))
+            pList->AddCircleFilled(at, button, picked ? IM_COL32(30, 70, 45, 255) : HUD_BOX, 24);
+            pList->AddCircle(at, button, picked ? HUD_GREEN : HUD_DIM, 24, picked ? 2.0f : 1.5f);
+            drawMarker(pList, slot.mode, at, MARKER_SIZE * scale, markerColor(slot.mode));
+            ImGui::SetCursorScreenPos(offset(at, -button, -button));
+            if (ImGui::InvisibleButton(modeName(slot.mode), { button * 2.0f, button * 2.0f }))
             {
                 mRocket.setSas(slot.mode);
             }
-            if (ImGui::IsItemHovered())
+            if (wantsHint())
             {
                 ImGui::SetTooltip("%s", modeName(slot.mode));
             }
@@ -2407,9 +2546,19 @@ namespace tenth
         // The rocket swings the short way round to its new mode
         float swing = std::remainder(pointTo - mSasPointer, 2.0f * PI);
         mSasPointer += swing * std::min(1.0f, GetFrameTime() * SAS_POINTER_EASE);
-        pList->AddCircleFilled(centre, SAS_HUB, HUD_BOX, 48);
-        pList->AddCircle(centre, SAS_HUB, on ? HUD_GREEN : HUD_EDGE, 48, 1.5f);
-        drawPointer(pList, centre, mSasPointer, SAS_HUB * 1.6f, on ? HUD_TEXT : HUD_MUTED, on ? HUD_GREEN : HUD_DIM);
+        pList->AddCircleFilled(centre, hub, HUD_BOX, 48);
+        pList->AddCircle(centre, hub, on ? HUD_GREEN : HUD_EDGE, 48, 1.5f);
+        drawPointer(pList, centre, mSasPointer, hub * 1.6f, on ? HUD_TEXT : HUD_MUTED, on ? HUD_GREEN : HUD_DIM);
+
+        // With the navball taken up by steering, its SAS switch moves here
+        if (touchLayout())
+        {
+            ImGui::SetCursorScreenPos(offset(centre, -hub * 0.8f, -hub * 0.8f));
+            if (ImGui::InvisibleButton("sas", { hub * 1.6f, hub * 1.6f }))
+            {
+                mRocket.setSas(on ? SasMode::Off : SasMode::Stability);
+            }
+        }
         ImGui::End();
     }
 
@@ -2422,11 +2571,14 @@ namespace tenth
     // those exist
     void FlightScene::drawSasControl()
     {
-        const ImVec2 dial = offset(navballCentre(), SAS_DIAL_OFFSET.x, SAS_DIAL_OFFSET.y);
-        const ImVec2 min = { dial.x - SAS_TAB_SIZE.x * 0.5f, dial.y + SAS_DIAL_RADIUS + 6.0f };
-        const ImVec2 max = offset(min, SAS_TAB_SIZE.x, SAS_TAB_SIZE.y);
+        const float scale = sasScale();
+        const ImVec2 size = { SAS_TAB_SIZE.x * scale, touchLayout() ? 60.0f : SAS_TAB_SIZE.y };
+        const float half = touchLayout() ? 18.0f : 14.0f; // of a button's height
+        const ImVec2 dial = sasDialCentre();
+        const ImVec2 min = { dial.x - size.x * 0.5f, dial.y + SAS_DIAL_RADIUS * scale + 6.0f };
+        const ImVec2 max = offset(min, size.x, size.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
-        ImGui::SetNextWindowSize(SAS_TAB_SIZE, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(size, ImGuiCond_Always);
         ImGui::Begin("SAS control", nullptr, OVERLAY_FLAGS);
         ImDrawList* pList = ImGui::GetWindowDrawList();
         const SasMode chosen = mRocket.sas();
@@ -2447,13 +2599,13 @@ namespace tenth
                                targeted ? "Target: point at the target" : "Target: pick a target on the map (M)",
                                targeted ? "Anti-target: point away from the target" : "Anti-target: pick a target on the map (M)" };
         const SasMode modes[] = { SasMode::Stability, SasMode::Off, SasMode::Target, SasMode::AntiTarget };
-        const float width = (SAS_TAB_SIZE.x - 16.0f) / 4.0f;
+        const float width = (size.x - 16.0f) / 4.0f;
         for (int i = 0; i < 4; i++)
         {
-            const ImVec2 at = { min.x + 8.0f + width * (i + 0.5f), min.y + 19.0f };
+            const ImVec2 at = { min.x + 8.0f + width * (i + 0.5f), min.y + half + 5.0f };
             const bool picked = modes[i] != SasMode::Off && chosen == modes[i];
-            pList->AddRectFilled(offset(at, -width * 0.5f + 2.0f, -14.0f), offset(at, width * 0.5f - 2.0f, 14.0f), picked ? IM_COL32(30, 70, 45, 255) : HUD_BOX, 4.0f);
-            pList->AddRect(offset(at, -width * 0.5f + 2.0f, -14.0f), offset(at, width * 0.5f - 2.0f, 14.0f), picked ? HUD_GREEN : HUD_DIM, 4.0f, 0, picked ? 2.0f : 1.0f);
+            pList->AddRectFilled(offset(at, -width * 0.5f + 2.0f, -half), offset(at, width * 0.5f - 2.0f, half), picked ? IM_COL32(30, 70, 45, 255) : HUD_BOX, 4.0f);
+            pList->AddRect(offset(at, -width * 0.5f + 2.0f, -half), offset(at, width * 0.5f - 2.0f, half), picked ? HUD_GREEN : HUD_DIM, 4.0f, 0, picked ? 2.0f : 1.0f);
             if (i == 0)
             {
                 drawMarker(pList, SasMode::Stability, at, MARKER_SIZE, HUD_GREEN);
@@ -2466,14 +2618,14 @@ namespace tenth
             {
                 drawMarker(pList, modes[i], at, MARKER_SIZE, targeted ? HUD_PURPLE : HUD_DIM);
             }
-            ImGui::SetCursorScreenPos(offset(at, -width * 0.5f + 2.0f, -14.0f));
+            ImGui::SetCursorScreenPos(offset(at, -width * 0.5f + 2.0f, -half));
             ImGui::PushID(i);
-            if (ImGui::InvisibleButton("mode", { width - 4.0f, 28.0f }) && modes[i] != SasMode::Off)
+            if (ImGui::InvisibleButton("mode", { width - 4.0f, half * 2.0f }) && modes[i] != SasMode::Off)
             {
                 mRocket.setSas(modes[i]);
             }
             ImGui::PopID();
-            if (ImGui::IsItemHovered())
+            if (wantsHint())
             {
                 ImGui::SetTooltip("%s", tips[i]);
             }
@@ -2505,7 +2657,7 @@ namespace tenth
         {
             mRocket.setSas(on ? SasMode::Off : SasMode::Stability);
         }
-        if (ImGui::IsItemHovered())
+        if (wantsHint())
         {
             ImGui::SetTooltip("SAS on or off (T)");
         }
@@ -2568,7 +2720,9 @@ namespace tenth
     void FlightScene::drawGForce()
     {
         const ImVec2 size = { 58.0f, 140.0f };
-        const ImVec2 min = { ImGui::GetIO().DisplaySize.x - size.x - HUD_MARGIN, HUD_MARGIN };
+        // Phones are too short for the stages to fit under it, so it stands beside them
+        const float aside = touchLayout() ? TOUCH_STAGE_BOX + 8.0f : 0.0f;
+        const ImVec2 min = { ImGui::GetIO().DisplaySize.x - size.x - HUD_MARGIN - aside, HUD_MARGIN };
         const ImVec2 max = offset(min, size.x, size.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(size, ImGuiCond_Always);
@@ -2623,7 +2777,7 @@ namespace tenth
         }
         const bool burning = burningStage >= 0;
         const int current = burning ? burningStage : vehicle.nextStage;
-        const float width = 240.0f;
+        const float width = STAGE_WIDTH;
         const float right = ImGui::GetIO().DisplaySize.x - HUD_MARGIN;
         float bottom = ImGui::GetIO().DisplaySize.y - HUD_MARGIN;
         ImGui::SetNextWindowPos({ 0.0f, 0.0f }, ImGuiCond_Always);
@@ -2691,18 +2845,19 @@ namespace tenth
         }
 
         // The later stages as small numbered boxes, the last to fire at the top
-        const float boxSize = 56.0f;
+        const float boxSize = touchLayout() ? TOUCH_STAGE_BOX : 56.0f;
+        const float symbol = touchLayout() ? 22.0f : 30.0f;
         for (int stageIndex = vehicle.nextStage + (burning ? 0 : 1); stageIndex < design.stageCount(); stageIndex++)
         {
             const ImVec2 boxMin = { right - boxSize, bottom - boxSize };
             pList->AddRectFilled(boxMin, { right, bottom }, HUD_PANEL, 6.0f);
             pList->AddRect(boxMin, { right, bottom }, HUD_EDGE, 6.0f, 0, 1.5f);
             std::snprintf(value, sizeof(value), "%02d", stageIndex + 1);
-            text(pList, offset(boxMin, 8.0f, 3.0f), 16.0f, HUD_TEXT, value);
+            text(pList, offset(boxMin, touchLayout() ? 5.0f : 8.0f, 3.0f), touchLayout() ? 13.0f : 16.0f, HUD_TEXT, value);
             const std::vector<PartIndex> parts = design.partsInStage(stageIndex);
             if (!parts.empty())
             {
-                drawStageSymbol(pList, offset(boxMin, 16.0f, 22.0f), 30.0f, *design.part(parts.front()).pDefinition, HUD_TEXT);
+                drawStageSymbol(pList, { right - symbol - (touchLayout() ? 6.0f : 10.0f), bottom - symbol - 4.0f }, symbol, *design.part(parts.front()).pDefinition, HUD_TEXT);
             }
             bottom = boxMin.y - 6.0f;
         }
@@ -2764,9 +2919,152 @@ namespace tenth
                 toggleMap();
             }
             ImGui::PopID();
-            if (ImGui::IsItemHovered())
+            if (wantsHint())
             {
                 ImGui::SetTooltip("%s", map ? "Map (M)" : "Flight (M)");
+            }
+        }
+        ImGui::End();
+    }
+
+    /*
+    // Author(s): Luke Hinojosa
+    // Purpose: Draws the controls for playing with fingers
+    // Luke Hinojosa: all of it
+    */
+    // The navball steers, with roll buttons over it; a slider by the launch button is the throttle; and a row under the
+    // clock has time warp, pause, and the map
+    void FlightScene::drawTouchControls()
+    {
+        engine::Touch& touch = engine::touch();
+        const ImVec2 ball = navballCentre();
+        const Rectangle slider = throttleSlider();
+        touch.addZone(ZONE_STICK, { ball.x - STICK_HALF_SIZE.x, ball.y - STICK_HALF_SIZE.y, STICK_HALF_SIZE.x * 2.0f, STICK_HALF_SIZE.y * 2.0f });
+        touch.addZone(ZONE_THROTTLE, slider);
+        for (int side : { -1, 1 })
+        {
+            const ImVec2 at = rollButton(side);
+            touch.addZone(side < 0 ? ZONE_ROLL_LEFT : ZONE_ROLL_RIGHT, { at.x - ROLL_RADIUS, at.y - ROLL_RADIUS, ROLL_RADIUS * 2.0f, ROLL_RADIUS * 2.0f });
+        }
+
+        ImGui::SetNextWindowPos({ 0.0f, 0.0f }, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize, ImGuiCond_Always);
+        ImGui::Begin("Touch controls", nullptr, OVERLAY_FLAGS | ImGuiWindowFlags_NoInputs);
+        ImDrawList* pList = ImGui::GetWindowDrawList();
+
+        // A knob on the navball follows the finger
+        if (touch.inZone(ZONE_STICK) != nullptr)
+        {
+            const Vector2 push = stickPush();
+            const ImVec2 knob = offset(ball, push.x * STICK_REACH, -push.y * STICK_REACH);
+            pList->AddCircle(ball, STICK_REACH, HUD_GREEN, 64, 1.5f);
+            pList->AddLine(ball, knob, HUD_GREEN, 3.0f);
+            pList->AddCircleFilled(knob, 16.0f, HUD_BOX, 32);
+            pList->AddCircle(knob, 16.0f, HUD_GREEN, 32, 2.5f);
+        }
+
+        // Roll buttons, each an arrow bent the way the rocket turns
+        for (int side : { -1, 1 })
+        {
+            const ImVec2 at = rollButton(side);
+            const bool held = touch.inZone(side < 0 ? ZONE_ROLL_LEFT : ZONE_ROLL_RIGHT) != nullptr;
+            const ImU32 ink = held ? HUD_GREEN : HUD_TEXT;
+            pList->AddCircleFilled(at, ROLL_RADIUS, HUD_PANEL, 48);
+            pList->AddCircle(at, ROLL_RADIUS, held ? HUD_GREEN : HUD_EDGE, 48, 1.5f);
+            const ImVec2 middle = offset(at, 0.0f, 5.0f);
+            const float tip = -PI * 0.5f + (float)side * 1.1f;
+            pList->PathArcTo(middle, 14.0f, -PI * 0.5f - 1.1f, -PI * 0.5f + 1.1f, 20);
+            pList->PathStroke(ink, 0, 3.0f);
+
+            // The arrowhead carries on along the curve from its end
+            const ImVec2 end = offset(middle, std::cos(tip) * 14.0f, std::sin(tip) * 14.0f);
+            const ImVec2 ahead = { -std::sin(tip) * (float)side, std::cos(tip) * (float)side };
+            const ImVec2 out = { std::cos(tip) * 6.0f, std::sin(tip) * 6.0f };
+            const ImVec2 point = offset(end, ahead.x * 10.0f, ahead.y * 10.0f);
+            const ImVec2 outer = offset(end, out.x, out.y);
+            const ImVec2 inner = offset(end, -out.x, -out.y);
+            pList->AddTriangleFilled(side > 0 ? outer : inner, point, side > 0 ? inner : outer, ink);
+        }
+
+        // The throttle slider fills as it opens
+        const ImVec2 min = { slider.x, slider.y };
+        const ImVec2 max = offset(min, slider.width, slider.height);
+        const float low = max.y - SLIDER_END;
+        const float high = min.y + SLIDER_END;
+        const float level = low - (low - high) * (float)mRocket.throttle();
+        panel(pList, min, max, touch.inZone(ZONE_THROTTLE) != nullptr ? HUD_GREEN : HUD_EDGE);
+        pList->AddRectFilled({ min.x + 22.0f, high }, { max.x - 22.0f, low }, HUD_DIM, 4.0f);
+        pList->AddRectFilled({ min.x + 22.0f, level }, { max.x - 22.0f, low }, HUD_GREEN, 4.0f);
+        pList->AddRectFilled({ min.x + 6.0f, level - 13.0f }, { max.x - 6.0f, level + 13.0f }, HUD_BOX, 5.0f);
+        pList->AddRect({ min.x + 6.0f, level - 13.0f }, { max.x - 6.0f, level + 13.0f }, HUD_GREEN, 5.0f, 0, 2.0f);
+        char value[16];
+        std::snprintf(value, sizeof(value), "%.0f%%", mRocket.throttle() * 100.0);
+        textCentred(pList, { (min.x + max.x) * 0.5f, level }, 14.0f, HUD_TEXT, value);
+        textCentred(pList, { (min.x + max.x) * 0.5f, min.y - 8.0f }, 11.0f, HUD_CYAN, "THROTTLE");
+        ImGui::End();
+
+        const ImVec2 clock = clockCorner();
+        const ImVec2 row = { clock.x, clock.y + CLOCK_SIZE.y + TOUCH_GAP };
+        ImGui::SetNextWindowPos(row, ImGuiCond_Always);
+        ImGui::SetNextWindowSize({ CLOCK_SIZE.x, TOUCH_BUTTON.y }, ImGuiCond_Always);
+        ImGui::Begin("Touch buttons", nullptr, OVERLAY_FLAGS);
+        pList = ImGui::GetWindowDrawList();
+        const char* captions[] = { "SLOWER", mWarp.paused() ? "RESUME" : "PAUSE", "FASTER", mMapOpen ? "FLIGHT" : "MAP" };
+        for (int i = 0; i < 4; i++)
+        {
+            const ImVec2 corner = offset(row, (TOUCH_BUTTON.x + TOUCH_GAP) * (float)i, 0.0f);
+            const ImVec2 at = offset(corner, TOUCH_BUTTON.x * 0.5f, 19.0f);
+            ImGui::SetCursorScreenPos(corner);
+            ImGui::PushID(i);
+            const bool pressed = ImGui::InvisibleButton("button", TOUCH_BUTTON);
+            const bool held = ImGui::IsItemActive();
+            ImGui::PopID();
+            const bool open = mLaunched || i == 3;
+            const ImU32 ink = !open ? HUD_DIM : (held ? HUD_GREEN : HUD_TEXT);
+            panel(pList, corner, offset(corner, TOUCH_BUTTON.x, TOUCH_BUTTON.y), held && open ? HUD_GREEN : HUD_EDGE);
+            textCentred(pList, offset(at, 0.0f, 21.0f), 11.0f, open ? HUD_CYAN : HUD_DIM, captions[i]);
+            if (i == 3)
+            {
+                pList->AddCircleFilled(at, 5.0f, ink, 16);
+                pList->AddEllipse(at, { 15.0f, 7.0f }, ink, -0.35f, 32, 2.0f);
+            }
+            else if (i == 1 && !mWarp.paused())
+            {
+                pList->AddRectFilled(offset(at, -8.0f, -9.0f), offset(at, -2.5f, 9.0f), ink);
+                pList->AddRectFilled(offset(at, 2.5f, -9.0f), offset(at, 8.0f, 9.0f), ink);
+            }
+            else
+            {
+                // One arrow to carry on, or two pointing left for slower and right for faster
+                const float way = i == 0 ? -1.0f : 1.0f;
+                for (int arrow = 0; arrow < (i == 1 ? 1 : 2); arrow++)
+                {
+                    const float back = way * (i == 1 ? -6.0f : -13.0f + 13.0f * (float)arrow);
+                    const ImVec2 upper = offset(at, back, -9.0f);
+                    const ImVec2 lower = offset(at, back, 9.0f);
+                    const ImVec2 point = offset(at, back + way * 13.0f, 0.0f);
+                    pList->AddTriangleFilled(upper, way > 0.0f ? point : lower, way > 0.0f ? lower : point, ink);
+                }
+            }
+            if (!pressed || !open)
+            {
+                continue;
+            }
+            if (i == 0)
+            {
+                mWarp.slower();
+            }
+            else if (i == 1)
+            {
+                mWarp.togglePause();
+            }
+            else if (i == 2)
+            {
+                mWarp.faster();
+            }
+            else
+            {
+                toggleMap();
             }
         }
         ImGui::End();

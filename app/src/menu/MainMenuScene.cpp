@@ -6,6 +6,7 @@
 #include <engine/Display.h>
 #include <engine/SceneManager.h>
 #include <engine/ShaderUtils.h>
+#include <engine/Touch.h>
 #include <raymath.h>
 
 #include "shaders/video.frag.h"
@@ -133,8 +134,13 @@ namespace tenth
         // The side pointed at goes by where the line rests, so the line sliding away doesn't change it
         const Vector2 mouse = GetMousePosition();
         const float height = (float)GetScreenHeight();
-        mPointed = -1;
-        if (IsCursorOnScreen())
+        const bool betweenTouches = engine::touch().isPrimary() && !engine::touch().pointer().visible;
+        if (!betweenTouches)
+        {
+            mPointed = -1;
+        }
+        // Between touches the last side tapped stays open, so its button can be tapped next
+        if (!betweenTouches && (engine::touch().pointer().visible || IsCursorOnScreen()))
         {
             const float restX = (float)GetScreenWidth() * 0.5f + (height * 0.5f - mouse.y) * std::tan(TILT);
             // Right on the line counts as neither side

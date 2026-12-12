@@ -4,7 +4,8 @@
 
 namespace tenth
 {
-    // Circles a focus point: right-drag to orbit, wheel to zoom, middle-drag or W/S to move the focus up and down
+    // Circles a focus point: right-drag to orbit, wheel to zoom, middle-drag or W/S to move the focus up and down.
+    // By touch, one finger orbits, a pinch zooms, and two fingers sliding up or down move the focus.
     struct OrbitCamera
     {
         Vector3 focus = { 0.0f, 2.0f, 0.0f };
@@ -30,6 +31,8 @@ namespace tenth
         // off rights the view again.
         bool freeTilt = false;
 
+        bool orbitByTouch = true; // off while a finger is dragging something else
+
         // How the orbit's own axes sit in the scene. The focus and the height limits are measured along them, so a
         // scene whose "up" turns can tilt the whole orbit to match.
         Quaternion frame = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -46,5 +49,7 @@ namespace tenth
     private:
         bool mOrbiting = false;
         bool mLifting = false;
+        bool mTouching = false; // a finger landed outside the panels
+        bool mTouchDown = false;
     };
 }

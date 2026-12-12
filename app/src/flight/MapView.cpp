@@ -7,6 +7,7 @@
 #include <limits>
 #include <string>
 
+#include <engine/Touch.h>
 #include <raymath.h>
 #include <rlgl.h>
 
@@ -15,6 +16,7 @@
 #include "flight/PlanetSurface.h"
 #include "flight/SpaceSky.h"
 #include "flight/SurfaceFrame.h"
+#include "shared/TouchGui.h"
 
 namespace tenth
 {
@@ -33,6 +35,8 @@ namespace tenth
         constexpr float ZOOM_STEP = 0.15f;
         constexpr float DOT = 3.0f; // pixels: a body smaller than this on screen shows as a dot this size
         constexpr float PICK = 10.0f; // pixels round a marker that a click still lands on
+        constexpr float TOUCH_PICK = 28.0f; // the same for a fingertip
+        constexpr float TAP_SLOP = 8.0f; // how far a finger can wander and still be tapping
         constexpr double ORBIT_FADE_START = 0.01; // an orbit fades out once the eye is this share of its size from the body
         constexpr double ORBIT_FADE_END = 0.04;
 
@@ -565,7 +569,7 @@ namespace tenth
 
         // Zooming by hand while it eases takes over from the easing
         const bool mouseFree = ImGui::GetCurrentContext() == nullptr || !ImGui::GetIO().WantCaptureMouse;
-        if (mouseFree && GetMouseWheelMove() != 0.0f)
+        if (mouseFree && (GetMouseWheelMove() != 0.0f || engine::touch().pinch() != 1.0f))
         {
             mDistanceTarget = 0.0f;
         }
@@ -816,7 +820,10 @@ namespace tenth
         }
 
         // A click on a body or the rocket opens its menu by the mouse; a click on nothing closes it
-        if (mouseFree && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        // A finger's drag turns the camera, so only a tap counts as a click
+        const bool byTouch = engine::touch().pointer().visible;
+        const bool tapped = ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::GetIO().MouseDragMaxDistanceSqr[0] < TAP_SLOP * TAP_SLOP;
+        if (mouseFree && (byTouch ? tapped : ImGui::IsMouseClicked(ImGuiMouseButton_Left)))
         {
             const ImVec2 mouse = ImGui::GetMousePos();
             const Pick* pBest = nullptr;
@@ -824,7 +831,7 @@ namespace tenth
             for (const Pick& pick : picks)
             {
                 const float distance = std::hypot(mouse.x - pick.at.x, mouse.y - pick.at.y);
-                if (distance <= pick.reach && distance < bestDistance)
+                if (distance <= std::max(pick.reach, byTouch ? TOUCH_PICK : 0.0f) && distance < bestDistance)
                 {
                     pBest = &pick;
                     bestDistance = distance;
@@ -842,6 +849,7 @@ namespace tenth
         {
             return;
         }
+        const TouchStyle style;
         ImGui::SetNextWindowPos(mMenu.at, ImGuiCond_Always);
         ImGui::Begin("Map menu", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);

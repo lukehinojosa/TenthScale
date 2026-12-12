@@ -17,6 +17,9 @@
             width: 100%;
             height: 100%;
             outline: none;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
         #status {
             position: absolute;
@@ -28,10 +31,30 @@
             font: 16px sans-serif;
             pointer-events: none;
         }
+        #turn {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 14px;
+            border-radius: 6px;
+            background: rgba(14, 20, 28, 0.9);
+            color: #e8ecf0;
+            font: 15px sans-serif;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+            #turn {
+                display: block;
+            }
+        }
     </style>
 </head>
 <body>
 <div id="status">Loading...</div>
+<div id="turn">Turn your phone sideways to play</div>
 <!-- tabindex lets the canvas take keyboard focus; the context menu would steal right-click -->
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <script>

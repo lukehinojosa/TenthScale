@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <engine/Display.h>
+#include <engine/Touch.h>
 #include <imgui.h>
 #include <raymath.h>
 
@@ -58,6 +59,25 @@ namespace tenth
         if (mLifting)
         {
             focus.y += mouseDelta.y * distance * 0.002f;
+        }
+
+        // The same goes for fingers: those that land on a panel are left to it
+        const engine::Touch& touch = engine::touch();
+        if (!mTouchDown || !touch.pointer().visible)
+        {
+            mTouching = touch.pointer().visible && !imguiOwnsMouse;
+        }
+        mTouchDown = touch.pointer().down;
+        if (mTouching)
+        {
+            if (orbitByTouch)
+            {
+                const float turn = std::cos(pitch) < 0.0f ? -1.0f : 1.0f;
+                yaw -= touch.drag().x * orbitSensitivity * turn;
+                pitch += touch.drag().y * orbitSensitivity;
+            }
+            distance /= touch.pinch();
+            focus.y += touch.slide().y * distance * 0.002f;
         }
         if (!imguiOwnsMouse)
         {

@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include <engine/Display.h>
+#include <engine/Touch.h>
 #include <imgui.h>
 #include <raymath.h>
 #include <rlgl.h>
@@ -13,6 +14,7 @@
 #include "flight/PartDrawing.h"
 #include "flight/StageSymbol.h"
 #include "shared/SceneNames.h"
+#include "shared/TouchGui.h"
 
 namespace tenth
 {
@@ -30,6 +32,8 @@ namespace tenth
         constexpr float EMPTY_FOCUS_RANGE = 2.0f; // how far the camera can move up or down from where the first part goes
         constexpr float CLICK_SLOP = 5.0f; // GUI units the mouse may move between press and release and still count as a click
         constexpr float SNAP_RADIUS = 60.0f; // GUI units from a node that the held parts snap to it
+        constexpr float TOUCH_LIFT = 55.0f; // GUI units held parts sit above the finger, so it doesn't cover them
+        constexpr float TOUCH_ROW = 24.0f; // height of a row in the parts list on a phone
         constexpr size_t UNDO_LIMIT = 100;
         constexpr double ANGLE_STEP = 15.0 * DEG2RAD; // side-mounted parts snap round the rocket in these steps
         constexpr int MAX_SYMMETRY = 4;
@@ -264,6 +268,21 @@ namespace tenth
 
     /*
     // Author(s): Luke Hinojosa
+    // Purpose: Where held parts are on screen
+    // Luke Hinojosa: all of it
+    */
+    Vector2 BuildScene::aimPoint() const
+    {
+        Vector2 at = GetMousePosition();
+        if (!mHeld.empty() && engine::touch().pointer().visible)
+        {
+            at.y -= TOUCH_LIFT * engine::uiScale();
+        }
+        return at;
+    }
+
+    /*
+    // Author(s): Luke Hinojosa
     // Purpose: Whether a pod can start an empty rocket
     // Luke Hinojosa: all of it
     */
@@ -330,7 +349,7 @@ namespace tenth
     std::optional<BuildScene::Snap> BuildScene::findStackSnap() const
     {
         const Vector3 offset = designOffset();
-        const Vector2 mouse = GetMousePosition();
+        const Vector2 mouse = aimPoint();
         std::optional<Snap> best;
         float bestDistance = SNAP_RADIUS * engine::uiScale();
         for (PartIndex i = 0; i < mDesign.partCount(); i++)
@@ -455,8 +474,9 @@ namespace tenth
         mDesign.updateStaging();
         std::erase_if(mHighlighted, [this](PartIndex index) { return index >= mDesign.partCount(); });
         limitFocus();
+        mOrbit.orbitByTouch = mHeld.empty() && mPressedPart == NO_PART;
         mOrbit.update(getCamera(), (float)frameDt);
-        const Ray ray = GetScreenToWorldRay(GetMousePosition(), getCamera());
+        const Ray ray = GetScreenToWorldRay(aimPoint(), getCamera());
         if (!mHeld.empty())
         {
             updateHeld(ray);
@@ -788,13 +808,15 @@ namespace tenth
         ImGui::SetNextWindowSize({ PANEL_WIDTH, pViewport->WorkSize.y });
         const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+        const TouchStyle touchStyle;
         ImGui::Begin("Parts", nullptr, flags);
 
         const ImGuiStyle& style = ImGui::GetStyle();
         const float footerHeight =
-            ImGui::GetTextLineHeightWithSpacing() * 4.0f + ImGui::GetFrameHeightWithSpacing() * 5.0f + style.ItemSpacing.y * 2.0f;
+            ImGui::GetTextLineHeightWithSpacing() * (engine::touch().isPrimary() ? 2.0f : 4.0f) + ImGui::GetFrameHeightWithSpacing() * 5.0f + style.ItemSpacing.y * 2.0f;
         ImGui::BeginChild("PartList", { 0.0f, -footerHeight });
         drawPartList();
+        scrollByTouch(true);
         ImGui::EndChild();
         drawFooter();
         ImGui::End();
@@ -855,7 +877,9 @@ namespace tenth
     */
     void BuildScene::drawPartList()
     {
-        const float swatchSize = ImGui::GetTextLineHeight();
+        const bool byTouch = engine::touch().isPrimary();
+        const float swatchSize = byTouch ? TOUCH_ROW : ImGui::GetTextLineHeight();
+        ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, { 0.0f, 0.5f });
         for (PartCategory category : CATEGORY_ORDER)
         {
             if (!ImGui::CollapsingHeader(categoryName(category), ImGuiTreeNodeFlags_DefaultOpen))
@@ -873,19 +897,24 @@ namespace tenth
                                    ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop, { swatchSize, swatchSize });
                 ImGui::SameLine();
                 const bool held = mHeldFromPanel && !mHeld.empty() && mHeld.part(0).pDefinition == &part;
-                ImGui::Selectable(part.name.c_str(), held);
-                if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && mHeld.empty())
+                ImGui::Selectable(part.name.c_str(), held, ImGuiSelectableFlags_None, { 0.0f, byTouch ? TOUCH_ROW : 0.0f });
+
+                // By touch a part is pulled out sideways, since up and down scrolls the list
+                const ImVec2 pull = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left);
+                const bool sideways = !engine::touch().pointer().visible || std::abs(pull.x) >= std::abs(pull.y);
+                if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && sideways && mHeld.empty())
                 {
                     mHeld.setRoot(part);
                     mHeldFromPanel = true;
                 }
-                else if (ImGui::IsItemHovered() && mHeld.empty())
+                else if (wantsHint() && mHeld.empty())
                 {
                     partTooltip(part);
                 }
                 ImGui::PopID();
             }
         }
+        ImGui::PopStyleVar();
     }
 
     /*
@@ -902,13 +931,24 @@ namespace tenth
         }
         else
         {
-            ImGui::TextDisabled(mDesign.empty() ? "Drag a pod into the hall to start" : "Click a part to select it");
+            const char* pick = engine::touch().isPrimary() ? "Tap a part, or drag it to move it" : "Click a part to select it";
+            ImGui::TextDisabled("%s", mDesign.empty() ? "Drag a pod into the hall to start" : pick);
         }
         ImGui::Text("Parts: %d   Mass: %.2f t", mDesign.partCount(), mDesign.totalMass() / 1000.0);
-        ImGui::TextDisabled("Right-drag orbit, W/S lift, wheel zoom");
-        ImGui::TextDisabled("Drag to move, Del deletes, X symmetry");
+        if (!engine::touch().isPrimary())
+        {
+            ImGui::TextDisabled("Right-drag orbit, W/S lift, wheel zoom");
+            ImGui::TextDisabled("Drag to move, Del deletes, X symmetry");
+        }
 
         // Side-mounted parts are placed this many times, evenly around the rocket
+        // On a phone the row only just fits, so it's packed closer
+        const int packed = engine::touch().isPrimary() ? 2 : 0;
+        if (packed > 0)
+        {
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { 4.0f, 5.0f });
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 5.0f, 10.0f });
+        }
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Symmetry");
         for (int copies = 1; copies <= MAX_SYMMETRY; copies++)
@@ -918,6 +958,7 @@ namespace tenth
             std::snprintf(label, sizeof(label), "%dx", copies);
             ImGui::RadioButton(label, &mSymmetry, copies);
         }
+        ImGui::PopStyleVar(packed);
 
         const float third = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
         ImGui::BeginDisabled(mUndo.empty());
@@ -1042,6 +1083,7 @@ namespace tenth
             ImGui::TextWrapped("Unstable: the pressure center is above the mass center. Add fins low on the rocket.");
             ImGui::PopStyleColor();
         }
+        scrollByTouch(false);
         ImGui::End();
     }
 
@@ -1070,7 +1112,7 @@ namespace tenth
         {
             mPendingInsert = mDesign.stageCount();
         }
-        if (ImGui::IsItemHovered())
+        if (wantsHint())
         {
             ImGui::SetTooltip("Adds an empty stage that fires last. Drop icons here to move them into a new one.");
         }
@@ -1155,7 +1197,7 @@ namespace tenth
         {
             mPendingInsert = stage + 1;
         }
-        if (ImGui::IsItemHovered())
+        if (wantsHint())
         {
             ImGui::SetTooltip("Add an empty stage above this one");
         }
@@ -1307,7 +1349,7 @@ namespace tenth
             pList->AddText(corner, ICON_SYMBOL, count);
         }
 
-        if (hovered && !ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+        if (wantsHint() && !ImGui::IsMouseDragging(ImGuiMouseButton_Left))
         {
             ImGui::BeginTooltip();
             if (parts.size() > 1)
@@ -1340,7 +1382,22 @@ namespace tenth
         }
         ImGui::TextUnformatted("Name");
         ImGui::SetNextItemWidth(220.0f);
-        const bool entered = ImGui::InputText("##name", mRocketName, sizeof(mRocketName), ImGuiInputTextFlags_EnterReturnsTrue);
+        bool entered = false;
+        if (engine::touch().isPrimary())
+        {
+            // A phone only brings up its keyboard for its own dialog
+            char label[sizeof(mRocketName) + 32];
+            std::snprintf(label, sizeof(label), "%s###name", mRocketName[0] != '\0' ? mRocketName : "Tap to name it");
+            std::string typed = mRocketName;
+            if (ImGui::Button(label, { 220.0f, 0.0f }) && engine::askForText("Rocket name", typed))
+            {
+                std::snprintf(mRocketName, sizeof(mRocketName), "%s", typed.c_str());
+            }
+        }
+        else
+        {
+            entered = ImGui::InputText("##name", mRocketName, sizeof(mRocketName), ImGuiInputTextFlags_EnterReturnsTrue);
+        }
         const std::string name = cleanRocketName(mRocketName);
         const std::vector<std::string> saved = savedRocketNames();
         if (std::find(saved.begin(), saved.end(), name) != saved.end())

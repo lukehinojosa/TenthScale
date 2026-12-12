@@ -11,6 +11,7 @@ add_library(engine STATIC
     src/Lighting.cpp
     src/Sky.cpp
     src/Terrain.cpp
+    src/Touch.cpp
     src/GraphicsBuffer.cpp
     src/GraphicsBufferManager.cpp
     src/Animation.cpp

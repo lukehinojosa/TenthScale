@@ -2,6 +2,7 @@
 add_library(shared STATIC
     src/shared/SolarSystem.cpp
     src/shared/OrbitCamera.cpp
+    src/shared/TouchGui.cpp
 )
 target_include_directories(shared PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(shared PUBLIC engine)

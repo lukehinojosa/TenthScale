@@ -62,6 +62,9 @@ namespace tenth
         void drawMarkers(Vector3 offset) const;
 
         bool mouseOverViewport() const;
+
+        // The mouse in pixels, or a little above the finger while it carries parts
+        Vector2 aimPoint() const;
         bool canStartRocket() const;
         std::optional<Snap> findSnap(Ray ray) const;
         std::optional<Snap> findStackSnap() const;

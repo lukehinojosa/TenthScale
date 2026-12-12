@@ -2,11 +2,13 @@
 
 #include <algorithm>
 
+#include <imgui.h>
 #include <rlImGui.h>
 
 #include <core/EventSystem.h>
 
 #include "engine/Display.h"
+#include "engine/Touch.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -84,6 +86,7 @@ namespace engine
             mConfig.height = jsViewportHeight();
         }
 #endif
+        listenForTouch();
         InitWindow(mConfig.width, mConfig.height, mConfig.title.c_str());
         SetExitKey(KEY_NULL); // Quitting is the game's decision, not a hardcoded Escape
 #ifndef __EMSCRIPTEN__
@@ -123,6 +126,7 @@ namespace engine
         }
 #endif
 
+        pollTouch(frameDt);
         mInput.update();
         mAudio.update();
         mCallbacks.update(frameDt);
@@ -153,6 +157,10 @@ namespace engine
         onDraw2D();
 
         rlImGuiSetScale(uiScale());
+        if (touch().pointer().visible)
+        {
+            ImGui::GetIO().AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+        }
         rlImGuiBegin();
         mScenes.gui();
         onGui();

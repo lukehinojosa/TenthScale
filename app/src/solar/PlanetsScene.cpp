@@ -7,8 +7,10 @@
 #include <cmath>
 
 #include <engine/Conversions.h>
+#include <engine/Touch.h>
 
 #include "shared/SceneNames.h"
+#include "shared/TouchGui.h"
 
 using namespace tenth;
         constexpr int ROOM_SIZE = 170;
@@ -364,12 +366,14 @@ using namespace tenth;
     */
     void PlanetsScene::onGui()
     {
+        const TouchStyle style;
         ImGui::Begin("Planets", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
 
         ImGui::Text("Speeed");
         ImGui::SetNextItemWidth(200.0f);
         ImGui::SliderFloat("##speed", &mSpeed, 0.0f, 1000000.0f);
-        ImGui::TextDisabled("Hold right mouse to look, WASD to fly.\nHold left mouse on a planet to push it.");
+        ImGui::TextDisabled(engine::touch().isPrimary() ? "Drag to look, pinch or slide two fingers to fly.\nHold a planet to push it."
+                                                        : "Hold right mouse to look, WASD to fly.\nHold left mouse on a planet to push it.");
         if (ImGui::Button("Main menu", { 200.0f, 0.0f }))
         {
             switchTo(scenes::MENU);
