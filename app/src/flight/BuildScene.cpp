@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include <engine/Display.h>
 #include <imgui.h>
 #include <raymath.h>
 #include <rlgl.h>
@@ -27,8 +28,8 @@ namespace tenth
         constexpr float HALL_HALF_WIDTH = 25.0f;
         constexpr float HALL_HEIGHT = 48.0f;
         constexpr float EMPTY_FOCUS_RANGE = 2.0f; // how far the camera can move up or down from where the first part goes
-        constexpr float CLICK_SLOP = 5.0f; // pixels the mouse may move between press and release and still count as a click
-        constexpr float SNAP_RADIUS = 60.0f; // pixels from a node that the held parts snap to it
+        constexpr float CLICK_SLOP = 5.0f; // GUI units the mouse may move between press and release and still count as a click
+        constexpr float SNAP_RADIUS = 60.0f; // GUI units from a node that the held parts snap to it
         constexpr size_t UNDO_LIMIT = 100;
         constexpr double ANGLE_STEP = 15.0 * DEG2RAD; // side-mounted parts snap round the rocket in these steps
         constexpr int MAX_SYMMETRY = 4;
@@ -257,7 +258,8 @@ namespace tenth
     bool BuildScene::mouseOverViewport() const
     {
         const float x = GetMousePosition().x;
-        return x > PANEL_WIDTH && x < (float)GetScreenWidth() - RIGHT_PANEL_WIDTH;
+        const float scale = engine::uiScale();
+        return x > PANEL_WIDTH * scale && x < (float)GetScreenWidth() - RIGHT_PANEL_WIDTH * scale;
     }
 
     /*
@@ -330,7 +332,7 @@ namespace tenth
         const Vector3 offset = designOffset();
         const Vector2 mouse = GetMousePosition();
         std::optional<Snap> best;
-        float bestDistance = SNAP_RADIUS;
+        float bestDistance = SNAP_RADIUS * engine::uiScale();
         for (PartIndex i = 0; i < mDesign.partCount(); i++)
         {
             const PlacedPart& placed = mDesign.part(i);
@@ -545,7 +547,7 @@ namespace tenth
             mPressedPart = inViewport ? mHovered : NO_PART;
             mPressPosition = GetMousePosition();
         }
-        const bool moved = Vector2Distance(mPressPosition, GetMousePosition()) > CLICK_SLOP;
+        const bool moved = Vector2Distance(mPressPosition, GetMousePosition()) > CLICK_SLOP * engine::uiScale();
 
         // Dragging a part lifts it off along with everything attached through it
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && mPressedPart != NO_PART && moved)

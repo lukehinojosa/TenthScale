@@ -77,6 +77,13 @@ extern "C" {
 RLIMGUIAPI void rlImGuiSetup(bool darkTheme);
 
 /// <summary>
+/// TenthScale addition: draws the whole GUI this many times larger, with fonts and edges drawn sharp at that size
+/// ImGui's display size and mouse are in unscaled units. Call before rlImGuiBegin
+/// </summary>
+/// <param name="scale">screen pixels per ImGui unit</param>
+RLIMGUIAPI void rlImGuiSetScale(float scale);
+
+/// <summary>
 /// Starts a new ImGui Frame
 /// Calls ImGui_ImplRaylib_NewFrame, ImGui_ImplRaylib_ProcessEvents, and ImGui::NewFrame together
 /// </summary>

@@ -20,6 +20,7 @@ namespace
     constexpr double TARGET_PERIAPSIS = 15.0e3;
     constexpr double TIME_LIMIT = 900.0;
     constexpr double MOON_TRIP = 2700.0; // m/s from low orbit to the Moon's surface and home again, roughly
+    constexpr double MOON_TRANSFER = 1260.0; // the part of that from low orbit to orbit round the Moon
 
     const PartCatalog& catalog()
     {
@@ -197,10 +198,10 @@ namespace
     };
 }
 
-TEST_CASE("The default rocket leaves the pad with half again its weight in thrust")
+TEST_CASE("The default rocket leaves the pad with a quarter more thrust than its weight")
 {
     const RocketDesign design = defaultRocket(catalog());
-    CHECK(computeStats(design, 9.81).liftoffTwr > 1.4);
+    CHECK(computeStats(design, 9.81).liftoffTwr > 1.25);
 }
 
 TEST_CASE("Flown by hand with a gravity turn, the default rocket reaches an orbit clear of the air with enough left for the Moon")
@@ -217,6 +218,20 @@ TEST_CASE("Flown by hand with a gravity turn, the default rocket reaches an orbi
         CHECK(orbit.periapsis - pilot.body().radius > pilot.body().atmosphereHeight);
         CHECK(orbit.apoapsis - pilot.body().radius < 150.0e3);
         CHECK(pilot.leftToBurn() > MOON_TRIP);
+
+        // The stage that takes it to the Moon can do so alone, leaving the lander's tanks full
+        double transfer = 0.0;
+        for (const StageStats& stage : computeStats(pilot.rocket.vehicle(), 9.81).stages)
+        {
+            if (stage.deltaVVacuum > 0.0)
+            {
+                transfer = stage.deltaVVacuum;
+                break;
+            }
+        }
+        CAPTURE(transfer);
+        CHECK(transfer > MOON_TRANSFER);
+        CHECK(pilot.leftToBurn() - transfer > 2400.0);
         CHECK(pilot.lowestOverLap() > pilot.body().atmosphereHeight);
     }
 }

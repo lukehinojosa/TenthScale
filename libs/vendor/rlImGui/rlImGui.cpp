@@ -35,6 +35,7 @@
 #include <rlgl.h>
 
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <math.h>
 #include <map>
@@ -58,6 +59,9 @@ static bool LastControlPressed = false;
 static bool LastShiftPressed = false;
 static bool LastAltPressed = false;
 static bool LastSuperPressed = false;
+
+// TenthScale addition: screen pixels per ImGui unit
+static float GuiScale = 1.0f;
 
 // internal only functions
 bool rlImGuiIsControlDown() { return IsKeyDown(KEY_RIGHT_CONTROL) || IsKeyDown(KEY_LEFT_CONTROL); }
@@ -146,7 +150,15 @@ static void ImGuiNewFrame(float deltaTime)
     io.DisplaySize.y = float(GetScreenHeight());
 #endif
 
-    io.DisplayFramebufferScale = ImVec2(resolutionScale.x, resolutionScale.y);
+    io.DisplaySize.x /= GuiScale;
+    io.DisplaySize.y /= GuiScale;
+    io.DisplayFramebufferScale = ImVec2(resolutionScale.x * GuiScale, resolutionScale.y * GuiScale);
+
+    // Curves are split up finely enough for the size they end up on screen
+    ImGuiStyle& style = ImGui::GetStyle();
+    const ImGuiStyle defaults;
+    style.CircleTessellationMaxError = defaults.CircleTessellationMaxError / GuiScale;
+    style.CurveTessellationTol = defaults.CurveTessellationTol / GuiScale;
 
     if (deltaTime <= 0)
         deltaTime = 0.001f;
@@ -237,15 +249,15 @@ static void EnableScissor(float x, float y, float width, float height)
 #if !defined(__APPLE__)
     if (!IsWindowState(FLAG_WINDOW_HIGHDPI))
     {
-        scale.x = 1;
-        scale.y = 1;
+        scale.x = GuiScale;
+        scale.y = GuiScale;
     }
 #endif
 
     rlScissor((int)(x * scale.x),
-        int((io.DisplaySize.y - (int)(y + height)) * scale.y),
-        (int)(width * scale.x),
-        (int)(height * scale.y));
+        (int)((io.DisplaySize.y - (y + height)) * scale.y),
+        (int)ceilf(width * scale.x),
+        (int)ceilf(height * scale.y));
 }
 
 static void SetupMouseCursors(void)
@@ -279,13 +291,8 @@ void SetupFontAwesome(void)
 
     ImGuiIO& io = ImGui::GetIO();
 
+    // TenthScale change: rlImGuiSetScale sizes the GUI, so the monitor's DPI setting isn't applied on top
     float size = FONT_AWESOME_ICON_SIZE;
-#if !defined(__APPLE__)
-    if (!IsWindowState(FLAG_WINDOW_HIGHDPI))
-        size *= GetDisplayScale().y;
-
-    icons_config.RasterizerMultiply = GetDisplayScale().y;
-#endif
 
     io.Fonts->AddFontFromMemoryCompressedTTF((void*)fa_solid_900_compressed_data, fa_solid_900_compressed_size, size, &icons_config, icons_ranges);
 #endif
@@ -461,12 +468,6 @@ void rlImGuiBeginInitImGui(void)
     static constexpr int DefaultFonSize = 13;
 
     defaultConfig.SizePixels = DefaultFonSize;
-#if !defined(__APPLE__)
-    if (!IsWindowState(FLAG_WINDOW_HIGHDPI))
-        defaultConfig.SizePixels = ceilf(defaultConfig.SizePixels * GetDisplayScale().y);
-
-    defaultConfig.RasterizerMultiply = GetDisplayScale().y;
-#endif
 
     defaultConfig.PixelSnapH = true;
     io.Fonts->AddFontDefault(&defaultConfig);
@@ -484,6 +485,11 @@ void rlImGuiSetup(bool dark)
     rlImGuiEndInitImGui();
 }
 
+void rlImGuiSetScale(float scale)
+{
+    GuiScale = scale > 0.0f ? scale : 1.0f;
+}
+
 void rlImGuiBegin(void)
 {
     ImGui::SetCurrentContext(GlobalContext);
@@ -497,6 +503,9 @@ void rlImGuiBeginDelta(float deltaTime)
     ImGuiNewFrame(deltaTime);
     ImGui_ImplRaylib_ProcessEvents();
     ImGui::NewFrame();
+
+    // Softened edges stay one screen pixel wide however large the GUI is drawn
+    ImGui::GetDrawListSharedData()->InitialFringeScale = 1.0f / GuiScale;
 }
 
 void rlImGuiEnd(void)
@@ -764,6 +773,8 @@ void ImGui_ImplRaylib_RenderDrawData(ImDrawData* draw_data)
 
     rlDrawRenderBatchActive();
     rlDisableBackfaceCulling();
+    rlPushMatrix();
+    rlScalef(GuiScale, GuiScale, 1.0f);
 
     for (int l = 0; l < draw_data->CmdListsCount; ++l)
     {
@@ -784,6 +795,7 @@ void ImGui_ImplRaylib_RenderDrawData(ImDrawData* draw_data)
         }
     }
 
+    rlPopMatrix();
     rlSetTexture(0);
     rlDisableScissorTest();
     rlEnableBackfaceCulling();
@@ -867,7 +879,7 @@ bool ImGui_ImplRaylib_ProcessEvents(void)
     {
         if (!io.WantSetMousePos)
         {
-            io.AddMousePosEvent(float(GetMouseX()), float(GetMouseY()));
+            io.AddMousePosEvent(GetMousePosition().x / GuiScale, GetMousePosition().y / GuiScale);
         }
 
         auto setMouseEvent = [&io](int rayMouse, int imGuiMouse)

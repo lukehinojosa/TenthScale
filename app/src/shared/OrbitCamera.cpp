@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <engine/Display.h>
 #include <imgui.h>
 #include <raymath.h>
 
@@ -45,7 +46,8 @@ namespace tenth
             yaw += PI;
         }
 
-        const Vector2 mouseDelta = GetMouseDelta();
+        // In the browser's own pixels, so a dense screen doesn't make dragging faster
+        const Vector2 mouseDelta = Vector2Scale(GetMouseDelta(), 1.0f / engine::pixelDensity());
         if (mOrbiting)
         {
             // Upside down, the screen's left and right are swapped, so turning is too
@@ -97,7 +99,7 @@ namespace tenth
         const Vector3 offset = { flat * std::sin(yaw), distance * std::sin(pitch), flat * std::cos(yaw) };
 
         // Sliding the camera sideways, rather than turning it, moves the focus on screen without tilting the view
-        const float halfHeight = std::max(1.0f, (float)GetScreenHeight() * 0.5f);
+        const float halfHeight = std::max(1.0f, (float)GetScreenHeight() * 0.5f / engine::uiScale());
         const float viewHalfHeight = distance * std::tan(camera.fovy * DEG2RAD * 0.5f);
         const float slide = (leftInset - rightInset) * 0.5f / halfHeight * viewHalfHeight;
         const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };

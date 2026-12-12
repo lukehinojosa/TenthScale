@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <numbers>
 #include <sstream>
 
@@ -176,10 +177,10 @@ namespace tenth
         };
 
         // Adds a stage below: a decoupler on top, then its tanks, then its engine. Returns the engine.
-        auto addStage = [&](PartIndex above, const char* tankId, int tanks, const char* engineId)
+        auto addStage = [&](PartIndex above, std::initializer_list<const char*> tankIds, const char* engineId)
         {
             PartIndex below = design.attachStack(above, Node::Bottom, find("decoupler"));
-            for (int i = 0; i < tanks; i++)
+            for (const char* tankId : tankIds)
             {
                 below = design.attachStack(below, Node::Bottom, find(tankId));
             }
@@ -191,15 +192,16 @@ namespace tenth
         design.attachStack(pod, Node::Top, find("nose-cone"));
 
         // The lander sets down on its legs, lifts off again, and burns for home
-        const PartIndex lander = addStage(pod, "tank-medium", 1, "engine-vacuum");
+        const PartIndex lander = addStage(pod, { "tank-medium" }, "engine-vacuum");
         design.attachDesignRadial(lander, 0.0, 0.0, single("landing-leg"), 4);
 
-        // The third stage pushes out of Earth orbit toward the Moon, and the second finishes the climb to orbit
-        const PartIndex third = addStage(lander, "tank-medium", 1, "engine-vacuum");
-        const PartIndex second = addStage(third, "tank-large", 2, "engine-lifter");
+        // The third stage leaves Earth orbit and slows into orbit round the Moon, so the lander arrives with full tanks.
+        // The second finishes the climb to orbit.
+        const PartIndex third = addStage(lander, { "tank-medium", "tank-small" }, "engine-vacuum");
+        const PartIndex second = addStage(third, { "tank-large", "tank-large" }, "engine-lifter");
 
         // The first stage lifts it all off the pad. A stack this long needs big fins, flush with the engine's bottom.
-        const PartIndex first = addStage(second, "tank-large", 3, "engine-heavy");
+        const PartIndex first = addStage(second, { "tank-large", "tank-large", "tank-large", "tank-large" }, "engine-heavy");
         const double finHeight = find("fin-large").shape.height;
         const double engineHeight = find("engine-heavy").shape.height;
         design.attachDesignRadial(first, std::numbers::pi / 4.0, (finHeight - engineHeight) * 0.5, single("fin-large"), 4);

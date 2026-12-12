@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <engine/Display.h>
 #include <engine/SceneManager.h>
 #include <engine/ShaderUtils.h>
 #include <raymath.h>
@@ -18,7 +19,7 @@ namespace tenth
         constexpr int LEFT = 0;
         constexpr int RIGHT = 1;
         constexpr float TILT = 13.0f * DEG2RAD; // clockwise from upright
-        constexpr float LINE_WIDTH = 6.0f;
+        constexpr float LINE_WIDTH = 6.0f; // GUI units
         constexpr float SLIDE_RATE = 7.0f; // how quickly a clip slides over
         constexpr float SLIDE_SHARE = 0.9f; // how much of the screen a clip covers once it has slid over
         constexpr float BUTTON_RATE = 5.0f;
@@ -137,7 +138,7 @@ namespace tenth
         {
             const float restX = (float)GetScreenWidth() * 0.5f + (height * 0.5f - mouse.y) * std::tan(TILT);
             // Right on the line counts as neither side
-            if (std::abs(mouse.x - restX) > LINE_WIDTH * 0.5f)
+            if (std::abs(mouse.x - restX) > LINE_WIDTH * engine::uiScale() * 0.5f)
             {
                 mPointed = mouse.x < restX ? LEFT : RIGHT;
             }
@@ -180,7 +181,7 @@ namespace tenth
     */
     float MainMenuScene::buttonRadius() const
     {
-        return std::max(28.0f, (float)GetScreenHeight() * 0.07f);
+        return std::max(28.0f * engine::uiScale(), (float)GetScreenHeight() * 0.07f);
     }
 
     /*
@@ -230,9 +231,10 @@ namespace tenth
             drawSide(RIGHT, right, rightCentre);
         }
 
-        const float reach = height * 0.5f + LINE_WIDTH;
+        const float lineWidth = LINE_WIDTH * engine::uiScale();
+        const float reach = height * 0.5f + lineWidth;
         const float slope = std::tan(TILT);
-        DrawLineEx({ middle + reach * slope, height * 0.5f - reach }, { middle - reach * slope, height * 0.5f + reach }, LINE_WIDTH, WHITE);
+        DrawLineEx({ middle + reach * slope, height * 0.5f - reach }, { middle - reach * slope, height * 0.5f + reach }, lineWidth, WHITE);
 
         drawButton(LEFT);
         drawButton(RIGHT);
@@ -283,7 +285,8 @@ namespace tenth
         const float radius = buttonRadius() * (pointed ? 1.08f : 1.0f);
         const unsigned char alpha = (unsigned char)(255.0f * Clamp(s.shown * 1.5f, 0.0f, 1.0f));
 
-        DrawCircleV({ centre.x + 3.0f, centre.y + 4.0f }, radius, { 0, 0, 0, (unsigned char)(alpha / 3) });
+        const float scale = engine::uiScale();
+        DrawCircleV({ centre.x + 3.0f * scale, centre.y + 4.0f * scale }, radius, { 0, 0, 0, (unsigned char)(alpha / 3) });
         DrawCircleV(centre, radius, { 255, 255, 255, alpha });
         // Nudged right so the triangle looks centred in the circle
         const float size = radius * 0.45f;
@@ -292,11 +295,12 @@ namespace tenth
         const Vector2 lower = { centre.x - size * 0.7f, centre.y + size };
         DrawTriangle(upper, lower, tip, { 20, 20, 24, alpha });
 
-        const int fontSize = std::max(18, (int)(radius * 0.5f));
+        const int fontSize = std::max((int)(18.0f * scale), (int)(radius * 0.5f));
         const int textWidth = MeasureText(s.label, fontSize);
         const int textX = (int)(centre.x - (float)textWidth * 0.5f);
         const int textY = (int)(centre.y + radius * 1.35f);
-        DrawText(s.label, textX + 2, textY + 2, fontSize, { 0, 0, 0, (unsigned char)(alpha / 2) });
+        const int shadow = std::max(1, (int)(2.0f * scale));
+        DrawText(s.label, textX + shadow, textY + shadow, fontSize, { 0, 0, 0, (unsigned char)(alpha / 2) });
         DrawText(s.label, textX, textY, fontSize, { 255, 255, 255, alpha });
     }
 }

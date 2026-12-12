@@ -383,7 +383,7 @@ namespace tenth
         // The navball's middle, bottom left above the orbit strip
         ImVec2 navballCentre()
         {
-            return { HUD_MARGIN + ARC_RADIUS + ARC_WIDTH, (float)GetScreenHeight() - HUD_MARGIN - ORBIT_STRIP_SIZE.y - 8.0f - ARC_RADIUS * 0.85f };
+            return { HUD_MARGIN + ARC_RADIUS + ARC_WIDTH, ImGui::GetIO().DisplaySize.y - HUD_MARGIN - ORBIT_STRIP_SIZE.y - 8.0f - ARC_RADIUS * 0.85f };
         }
 
         /*
@@ -396,7 +396,7 @@ namespace tenth
         ImVec2 clockCorner()
         {
             const float clear = navballCentre().x + SAS_DIAL_OFFSET.x + SAS_TAB_SIZE.x * 0.5f + HUD_MARGIN;
-            return { std::max(((float)GetScreenWidth() - CLOCK_SIZE.x) * 0.5f, clear), (float)GetScreenHeight() - CLOCK_SIZE.y - HUD_MARGIN };
+            return { std::max((ImGui::GetIO().DisplaySize.x - CLOCK_SIZE.x) * 0.5f, clear), ImGui::GetIO().DisplaySize.y - CLOCK_SIZE.y - HUD_MARGIN };
         }
 
         /*
@@ -1903,7 +1903,7 @@ namespace tenth
     // Top middle: what happened, and the ways on from it
     void FlightScene::drawCrashed()
     {
-        const ImVec2 min = { ((float)GetScreenWidth() - CRASH_SIZE.x) * 0.5f, (float)GetScreenHeight() * 0.1f };
+        const ImVec2 min = { (ImGui::GetIO().DisplaySize.x - CRASH_SIZE.x) * 0.5f, ImGui::GetIO().DisplaySize.y * 0.1f };
         const ImVec2 max = offset(min, CRASH_SIZE.x, CRASH_SIZE.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(CRASH_SIZE, ImGuiCond_Always);
@@ -2096,7 +2096,7 @@ namespace tenth
         const float radius = NAVBALL_RADIUS;
         const ImVec2 centre = navballCentre();
         ImGui::SetNextWindowPos({ 0.0f, 0.0f }, ImGuiCond_Always);
-        ImGui::SetNextWindowSize({ (float)GetScreenWidth(), (float)GetScreenHeight() }, ImGuiCond_Always);
+        ImGui::SetNextWindowSize({ ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y }, ImGuiCond_Always);
         ImGui::Begin("Instruments", nullptr, OVERLAY_FLAGS | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoInputs);
         ImDrawList* pList = ImGui::GetWindowDrawList();
         pList->AddCircleFilled(centre, NAVBALL_BEZEL, HUD_PANEL, 96);
@@ -2523,7 +2523,7 @@ namespace tenth
         const BodyInfo& reference = mSolarSystem.body(mRocket.reference());
         const Vec3d pole = bodyAxes(mSolarSystem, mRocket.reference(), mTime).y;
         const OrbitInfo orbit = orbitFrom(mRocket.position(), mRocket.velocity(), reference.mu, pole);
-        const ImVec2 min = { HUD_MARGIN, (float)GetScreenHeight() - ORBIT_STRIP_SIZE.y - HUD_MARGIN };
+        const ImVec2 min = { HUD_MARGIN, ImGui::GetIO().DisplaySize.y - ORBIT_STRIP_SIZE.y - HUD_MARGIN };
         const ImVec2 max = offset(min, ORBIT_STRIP_SIZE.x, ORBIT_STRIP_SIZE.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(ORBIT_STRIP_SIZE, ImGuiCond_Always);
@@ -2568,7 +2568,7 @@ namespace tenth
     void FlightScene::drawGForce()
     {
         const ImVec2 size = { 58.0f, 140.0f };
-        const ImVec2 min = { (float)GetScreenWidth() - size.x - HUD_MARGIN, HUD_MARGIN };
+        const ImVec2 min = { ImGui::GetIO().DisplaySize.x - size.x - HUD_MARGIN, HUD_MARGIN };
         const ImVec2 max = offset(min, size.x, size.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(size, ImGuiCond_Always);
@@ -2624,10 +2624,10 @@ namespace tenth
         const bool burning = burningStage >= 0;
         const int current = burning ? burningStage : vehicle.nextStage;
         const float width = 240.0f;
-        const float right = (float)GetScreenWidth() - HUD_MARGIN;
-        float bottom = (float)GetScreenHeight() - HUD_MARGIN;
+        const float right = ImGui::GetIO().DisplaySize.x - HUD_MARGIN;
+        float bottom = ImGui::GetIO().DisplaySize.y - HUD_MARGIN;
         ImGui::SetNextWindowPos({ 0.0f, 0.0f }, ImGuiCond_Always);
-        ImGui::SetNextWindowSize({ (float)GetScreenWidth(), (float)GetScreenHeight() }, ImGuiCond_Always);
+        ImGui::SetNextWindowSize({ ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y }, ImGuiCond_Always);
         ImGui::Begin("Stages", nullptr, OVERLAY_FLAGS | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoInputs);
         ImDrawList* pList = ImGui::GetWindowDrawList();
         char value[64];
@@ -2729,7 +2729,7 @@ namespace tenth
     void FlightScene::drawGameView()
     {
         const ImVec2 clock = clockCorner();
-        const ImVec2 min = { clock.x + CLOCK_SIZE.x + 8.0f, (float)GetScreenHeight() - GAME_VIEW_SIZE.y - HUD_MARGIN };
+        const ImVec2 min = { clock.x + CLOCK_SIZE.x + 8.0f, ImGui::GetIO().DisplaySize.y - GAME_VIEW_SIZE.y - HUD_MARGIN };
         const ImVec2 max = offset(min, GAME_VIEW_SIZE.x, GAME_VIEW_SIZE.y);
         ImGui::SetNextWindowPos(min, ImGuiCond_Always);
         ImGui::SetNextWindowSize(GAME_VIEW_SIZE, ImGuiCond_Always);

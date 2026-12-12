@@ -262,9 +262,9 @@ namespace tenth
             view.forward = (toVec3d(camera.target) - view.eye).normalized();
             view.right = view.forward.cross(toVec3d(camera.up)).normalized();
             view.up = view.right.cross(view.forward);
-            const float height = (float)GetScreenHeight();
+            const float height = ImGui::GetIO().DisplaySize.y;
             view.scale = height * 0.5 / std::tan(camera.fovy * DEG2RAD * 0.5);
-            view.middle = { (float)GetScreenWidth() * 0.5f, height * 0.5f };
+            view.middle = { ImGui::GetIO().DisplaySize.x * 0.5f, height * 0.5f };
             view.nearest = rlGetCullDistanceNear();
             return view;
         }
@@ -738,7 +738,7 @@ namespace tenth
             if (info.parent != NO_BODY && (eye - bodyPosition(flight, id)).length() > info.sphereOfInfluence)
             {
                 const float edge = view.pixels(centre, info.sphereOfInfluence);
-                if (edge > size + 6.0f && edge < (float)GetScreenHeight() * 4.0f)
+                if (edge > size + 6.0f && edge < ImGui::GetIO().DisplaySize.y * 4.0f)
                 {
                     pList->AddCircle(at, edge, SPHERE_COLOR, 96, 1.0f);
                 }

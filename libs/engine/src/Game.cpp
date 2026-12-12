@@ -6,15 +6,18 @@
 
 #include <core/EventSystem.h>
 
+#include "engine/Display.h"
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 
+// In the screen's real pixels rather than the browser's, so the picture isn't stretched up and blurred on dense screens
 EM_JS(int, jsViewportWidth, (), {
-    return window.innerWidth;
+    return Math.max(1, Math.round(window.innerWidth * (window.devicePixelRatio || 1)));
 });
 
 EM_JS(int, jsViewportHeight, (), {
-    return window.innerHeight;
+    return Math.max(1, Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
 });
 #endif
 
@@ -57,10 +60,13 @@ namespace engine
         }
 
         unsigned int flags = 0;
+#ifndef __EMSCRIPTEN__
+        // On the web, raylib's own resizing would shrink the canvas to browser pixels, so frame() does it instead
         if (mConfig.resizable)
         {
             flags |= FLAG_WINDOW_RESIZABLE;
         }
+#endif
         if (mConfig.msaa)
         {
             flags |= FLAG_MSAA_4X_HINT;
@@ -105,7 +111,7 @@ namespace engine
         const double fixedDt = getFixedDt();
 
 #ifdef __EMSCRIPTEN__
-        // raylib doesn't follow the browser window, so keep the canvas matched to it (and mouse coords 1:1)
+        // raylib doesn't follow the browser window, so keep the canvas matched to its real pixels
         if (mConfig.resizable)
         {
             int width = jsViewportWidth();
@@ -146,6 +152,7 @@ namespace engine
         mScenes.draw2D();
         onDraw2D();
 
+        rlImGuiSetScale(uiScale());
         rlImGuiBegin();
         mScenes.gui();
         onGui();

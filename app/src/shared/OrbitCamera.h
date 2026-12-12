@@ -34,7 +34,7 @@ namespace tenth
         // scene whose "up" turns can tilt the whole orbit to match.
         Quaternion frame = { 0.0f, 0.0f, 0.0f, 1.0f };
 
-        // Pixels panels cover on each side, so the focus shows in the middle of what's left of the screen
+        // GUI units panels cover on each side, so the focus shows in the middle of what's left of the screen
         float leftInset = 0.0f;
         float rightInset = 0.0f;
 
